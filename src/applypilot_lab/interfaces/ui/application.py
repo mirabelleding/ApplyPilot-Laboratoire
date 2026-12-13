@@ -18,6 +18,7 @@ from rich.table import Table
 from rich.text import Text
 
 from applypilot_lab.automation.ai.agents.usage import TokenUsage
+from applypilot_lab.automation.apply.execution.watchdog import elapsed_clock
 
 logger = logging.getLogger(__name__)
 
@@ -66,6 +67,8 @@ class ApplicationDashboard:
     """Mutable presentation state for one application run."""
 
     def __init__(self, model: str = ""):
+        self._started_at = datetime.now().astimezone()
+        self._started_clock = elapsed_clock()
         self._worker_states: dict[int, WorkerState] = {}
         self._application_results: dict[str, str] = {}
         self._events: list[str] = []
@@ -142,15 +145,33 @@ class ApplicationDashboard:
                 state.total_cost += cost
 
     def reset_dashboard(self, model: str = "") -> None:
+        """Clear presentation state without restarting the run clock."""
         with self._lock:
             self._model = model
             self._worker_states.clear()
             self._application_results.clear()
             self._events.clear()
 
+    def _render_timing(self) -> Text:
+        elapsed = max(0, int(elapsed_clock() - self._started_clock))
+        days, remainder = divmod(elapsed, 86400)
+        hours, remainder = divmod(remainder, 3600)
+        minutes, seconds = divmod(remainder, 60)
+        duration = f"{hours:02d}h {minutes:02d}m {seconds:02d}s"
+
+        if days:
+            duration = f"{days}d {duration}"
+
+        started = self._started_at.strftime("%Y-%m-%d %H:%M:%S")
+
+        return Text(
+            f"Started: {started}\n"
+            f"Elapsed: {duration}",
+            style="dim",
+        )
+
     def render_dashboard(self, *, dry_run: bool = False) -> Table:
         table = Table(
-            title="ApplyPilot Dashboard",
             expand=True,
             show_lines=False,
         )
@@ -344,7 +365,12 @@ class ApplicationDashboard:
         return table
 
     def render_full(self, *, dry_run: bool = False) -> Group:
+        header = Group(
+            Align.center(Text("ApplyPilot Dashboard", style="bold")),
+            Align.left(self._render_timing()),
+        )
         table = self.render_dashboard(dry_run=dry_run)
+
         summary = Table.grid(expand=True, padding=0)
         summary.add_column(ratio=1, vertical="top")
         summary.add_column(ratio=1, vertical="top")
@@ -364,9 +390,9 @@ class ApplicationDashboard:
                 height=min(MAX_EVENTS + 2, len(event_lines) + 2),
             )
 
-            return Group(table, summary, events_panel)
+            return Group(header, table, summary, events_panel)
 
-        return Group(table, summary)
+        return Group(header, table, summary)
 
     def get_totals(self) -> dict[str, int | float]:
         """Compute aggregate totals across all workers.

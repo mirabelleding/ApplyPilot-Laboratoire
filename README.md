@@ -10,7 +10,7 @@
 &nbsp;
 [![License](https://img.shields.io/badge/License-AGPL--3.0-green?style=flat-square)](LICENSE)
 &nbsp;
-[![Upstream Repository](https://img.shields.io/badge/Upstream-ApplyPilot-lightgrey?style=flat-square&logo=github)](https://github.com/Pickle-Pixel/ApplyPilot)
+[![Derived from ApplyPilot](https://img.shields.io/badge/Derived%20from-ApplyPilot-lightgrey?style=flat-square&logo=github)](https://github.com/Pickle-Pixel/ApplyPilot)
 <br>
 [![Tests](https://img.shields.io/github/actions/workflow/status/mirabelleding/ApplyPilot-Laboratoire/tests.yml?branch=main&style=flat-square&label=Tests)](https://github.com/mirabelleding/ApplyPilot-Laboratoire/actions/workflows/tests.yml)
 
@@ -69,7 +69,7 @@ pip install --no-deps python-jobspy
 pip install pydantic tls-client requests markdownify regex
 ```
 
-Both `pilot` and `applypilot` invoke the same CLI. The upstream and Laboratoire distributions use distinct Python namespaces but share console commands; install them in separate environments and use separate runtime directories.
+Both `pilot` and `applypilot` invoke the same CLI. The original ApplyPilot project and the Laboratoire distributions use distinct Python namespaces but share console commands; install them in separate environments and use separate runtime directories.
 
 ## Getting Started
 
@@ -286,7 +286,7 @@ The selection of computational methods should be informed by the nature of the p
 
 ## Attribution and License
 
-ApplyPilot-Laboratoire is developed and maintained by MI77-LAB, building upon the original [ApplyPilot](https://github.com/Pickle-Pixel/ApplyPilot) project by [Pickle-Pixel](https://github.com/Pickle-Pixel).
+ApplyPilot-Laboratoire is developed and maintained by MI77-LAB, building upon the [ApplyPilot](https://github.com/Pickle-Pixel/ApplyPilot) project by [Pickle-Pixel](https://github.com/Pickle-Pixel).
 
 The contributions of the original author and upstream contributors are acknowledged, with the original Git history and licensing terms retained.
 

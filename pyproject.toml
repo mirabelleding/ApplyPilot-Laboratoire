@@ -1,7 +1,7 @@
 [project]
-name = "applypilot-laboratoire"
+name = "ApplyPilot-Laboratoire"
 version = "0.4.0"
-description = "Adaptive agentic automation for the end-to-end job application lifecycle"
+description = "Agentic automation framework combining machine intelligence with deterministic execution."
 readme = "README.md"
 license = "AGPL-3.0-only"
 license-files = ["LICENSE"]
@@ -66,7 +66,6 @@ pilot = "applypilot_lab.interfaces.cli:app"
 [project.urls]
 Repository = "https://github.com/mirabelleding/ApplyPilot-Laboratoire"
 Issues = "https://github.com/mirabelleding/ApplyPilot-Laboratoire/issues"
-Upstream = "https://github.com/Pickle-Pixel/ApplyPilot"
 
 [build-system]
 requires = ["setuptools>=77"]
