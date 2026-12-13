@@ -113,6 +113,8 @@ DEFAULTS = {
         "APPLYPILOT_VIEWPORT_SIZE", "1280x900", "x",
     ),
     "apply_timeout": 600,
+    "inactivity_timeout": 120,
+    "tool_timeout": 90,
     "max_tool_calls": 120,
 }
 

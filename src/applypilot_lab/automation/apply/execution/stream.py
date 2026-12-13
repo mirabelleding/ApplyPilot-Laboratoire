@@ -3,15 +3,18 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass, field
+from datetime import datetime
 
 from applypilot_lab.automation.ai.agents.events.claude import ClaudeParser
 from applypilot_lab.automation.ai.agents.events.codex import CodexParser
 from applypilot_lab.automation.ai.agents.events.models import (
     LogEvent,
     MessageEvent,
+    ProgressEvent,
     QuotaEvent,
     SubmissionRiskEvent,
     ToolEvent,
+    ToolLifecycleEvent,
     UsageEvent,
 )
 from applypilot_lab.automation.ai.agents.usage import (
@@ -19,6 +22,7 @@ from applypilot_lab.automation.ai.agents.usage import (
     normalize_usage,
 )
 from applypilot_lab.automation.apply.execution.control import RunControl
+from applypilot_lab.automation.apply.execution.watchdog import ExecutionWatchdog
 from applypilot_lab.automation.learning.memory import record_agent_reflection
 from applypilot_lab.interfaces.ui.application import ApplicationDashboard
 from applypilot_lab.runtime import config
@@ -39,6 +43,7 @@ class SessionStream:
     local_quota: bool = False
     final_message: str = ""
     text_parts: list[str] = field(default_factory=list)
+    watchdog: ExecutionWatchdog | None = None
 
     def consume(self, lines, log) -> str | None:
         parser = (
@@ -86,6 +91,25 @@ class SessionStream:
             )
 
     def _consume_event(self, event, log):
+        if self.watchdog is not None:
+            if isinstance(event, ToolLifecycleEvent):
+                action = self.watchdog.tool(
+                    event.call_id, event.name, started=event.started,
+                )
+
+                if action is not None:
+                    timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+                    log.write(f"[{timestamp}] {action}\n")
+                    self.dashboard.update_state(
+                        self.worker_id, last_action=action,
+                    )
+
+            elif (
+                isinstance(event, (ToolEvent, ProgressEvent, UsageEvent))
+                or isinstance(event, MessageEvent) and bool(event.text)
+            ):
+                self.watchdog.progress()
+
         if isinstance(event, SubmissionRiskEvent):
             self.submission_possible = True
 

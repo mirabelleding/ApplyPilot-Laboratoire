@@ -37,6 +37,18 @@ class LogEvent:
 
 
 @dataclass(frozen=True)
+class ToolLifecycleEvent:
+    call_id: str
+    name: str
+    started: bool
+
+
+@dataclass(frozen=True)
+class ProgressEvent:
+    """Observable progress without retaining reasoning or tool content."""
+
+
+@dataclass(frozen=True)
 class SubmissionRiskEvent:
     pass
 
@@ -47,9 +59,7 @@ class QuotaEvent:
 
 
 AgentEvent = (
-    (
-        MessageEvent | ToolEvent | UsageEvent | LogEvent
-        | SubmissionRiskEvent
-    )
+    MessageEvent | ToolEvent | UsageEvent | LogEvent
+    | ToolLifecycleEvent | ProgressEvent | SubmissionRiskEvent
     | QuotaEvent
 )

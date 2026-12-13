@@ -6,6 +6,9 @@ Git history provides the detailed development record.
 
 ### Added
 
+- Introduced suspend-aware absolute, inactivity and MCP invocation deadlines;
+  bounded subprocess output waits and recorded timestamped tool lifecycle events.
+- Documented macOS idle sleep and the `caffeinate` operational workaround.
 - Introduced run-scoped persistent diagnostics and early worker logs; prevented
   concurrent application runners within the same runtime directory.
 

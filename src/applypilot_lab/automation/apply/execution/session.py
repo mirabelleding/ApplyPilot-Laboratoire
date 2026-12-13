@@ -6,8 +6,8 @@ import os
 import platform
 import re
 import subprocess
-import threading
 import time
+from contextlib import closing
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
@@ -19,6 +19,10 @@ from applypilot_lab.automation.apply.execution.chrome import reset_worker_dir
 from applypilot_lab.automation.apply.execution.control import RunControl
 from applypilot_lab.automation.apply.execution.diagnostics import archive_review
 from applypilot_lab.automation.apply.execution.stream import SessionStream
+from applypilot_lab.automation.apply.execution.watchdog import (
+    ExecutionDeadlineExceeded,
+    ExecutionWatchdog,
+)
 from applypilot_lab.automation.apply.prompt import builder as prompt_mod
 from applypilot_lab.automation.learning.memory import record_agent_reflection
 from applypilot_lab.interfaces.ui.application import ApplicationDashboard
@@ -74,7 +78,6 @@ def run_job(
     prompt_dispatched = False
     proc = None
     watchdog = None
-    timed_out = threading.Event()
     normal_exit = False
     stream = SessionStream(backend.name, worker_id, control, dashboard,
                            telemetry_attempt_id, dry_run, secrets)
@@ -99,17 +102,14 @@ def run_job(
         if not control.register(worker_id, proc):
             return ("usage_exhausted" if control.quota_exhausted.is_set() else "skipped"), 0
 
-        def expire(process):
-            if process.poll() is None:
-                timed_out.set()
-                _kill_process_tree(process.pid)
-
-        watchdog = threading.Timer(
-            config.DEFAULTS["apply_timeout"],
-            expire,
-            args=(proc,),
+        watchdog = ExecutionWatchdog(
+            proc,
+            absolute_timeout=config.DEFAULTS["apply_timeout"],
+            inactivity_timeout=config.DEFAULTS["inactivity_timeout"],
+            tool_timeout=config.DEFAULTS["tool_timeout"],
+            worker_id=worker_id,
         )
-        watchdog.daemon = True
+        stream.watchdog = watchdog
         watchdog.start()
 
         prompt_dispatched = True
@@ -122,34 +122,30 @@ def run_job(
             # diagnostic stream to distinguish quota exhaustion from errors.
             pass
 
-        with redacted_log(worker_log, secrets, buffering=1) as lf:
+        with (
+            redacted_log(worker_log, secrets, buffering=1) as lf,
+            closing(watchdog.lines(proc.stdout)) as lines,
+        ):
             lf.write(log_header)
-            result = stream.consume(proc.stdout, lf)
+            result = stream.consume(lines, lf)
+
             if result is not None:
+                watchdog.check()
                 return result, int((time.monotonic() - start) * 1000)
 
         if not control.quota_exhausted.is_set():
-            proc.wait(
-                timeout=max(
-                    0,
-                    config.DEFAULTS["apply_timeout"] - (time.monotonic() - start),
-                )
-            )
+            watchdog.wait()
 
-        watchdog.cancel()
-        watchdog.join()
+        watchdog.stop()
 
-        if timed_out.is_set() and not control.quota_exhausted.is_set():
-            raise subprocess.TimeoutExpired(
-                cmd,
-                config.DEFAULTS["apply_timeout"],
-            )
+        if not control.quota_exhausted.is_set():
+            watchdog.check()
 
         returncode = proc.poll()
         normal_exit = (
             returncode == 0
             and not control.quota_exhausted.is_set()
-            and not timed_out.is_set()
+            and watchdog.reason is None
         )
 
         if returncode is not None:
@@ -177,19 +173,15 @@ def run_job(
         return _resolve_result(stream, control, prompt_dispatched, start, worker_id, job, profile, dry_run, dashboard)
 
     except Exception as e:
-        return _execution_error(e, stream, control, prompt_dispatched, start, timed_out, worker_id, secrets, dry_run, dashboard)
-
-    finally:
-        telemetry.finish_execution(
-            telemetry_attempt_id, stream.tool_calls,
-            normal_exit=normal_exit,
+        return _execution_error(
+            e, stream, control, prompt_dispatched, start,
+            watchdog.reason if watchdog is not None else None,
+            worker_id, secrets, dry_run, dashboard,
         )
 
+    finally:
         if watchdog is not None:
-            watchdog.cancel()
-
-            if watchdog.ident is not None:
-                watchdog.join()
+            watchdog.stop()
 
         control.unregister(worker_id)
 
@@ -204,6 +196,14 @@ def run_job(
                     "Agent process %s did not terminate",
                     proc.pid,
                 )
+
+        if watchdog is not None:
+            watchdog.join_reader()
+
+        telemetry.finish_execution(
+            telemetry_attempt_id, stream.tool_calls,
+            normal_exit=normal_exit,
+        )
 
         if last_message_path is not None:
             try:
@@ -378,7 +378,10 @@ def _resolve_result(stream, control, prompt_dispatched, start, worker_id, job, p
 
 
 
-def _execution_error(e, stream, control, prompt_dispatched, start, timed_out, worker_id, secrets, dry_run, dashboard):
+def _execution_error(
+    e, stream, control, prompt_dispatched, start, timeout_reason,
+    worker_id, secrets, dry_run, dashboard,
+):
     duration_ms = int((time.monotonic() - start) * 1000)
 
     if control.quota_exhausted.is_set():
@@ -394,22 +397,27 @@ def _execution_error(e, stream, control, prompt_dispatched, start, timed_out, wo
 
         return result, duration_ms
 
-    if timed_out.is_set() or isinstance(e, subprocess.TimeoutExpired):
-        logger.warning("Agent execution timeout", extra={"worker_id": worker_id})
-        dashboard.add_event(f"[W{worker_id}] Execution timeout")
-
+    if timeout_reason or isinstance(
+        e, (ExecutionDeadlineExceeded, subprocess.TimeoutExpired),
+    ):
+        reason = timeout_reason or "execution_timeout"
+        result = f"needs_review:{reason}"
+        # A dispatched prompt can have unobserved effects if the stream stalls.
+        uncertain = stream.submission_possible or prompt_dispatched
+        logger.warning(
+            "Agent stopped: %s; submission_uncertain=%s",
+            reason, uncertain,
+            extra={"worker_id": worker_id},
+        )
+        dashboard.add_event(f"[W{worker_id}] {reason.replace('_', ' ')}")
         dashboard.update_state(
             worker_id,
             status="needs_review",
-            last_action="execution_timeout",
+            last_action=reason,
         )
-        record_agent_reflection(
-            "",
-            "needs_review:execution_timeout",
-            dry_run=dry_run,
-        )
+        record_agent_reflection("", result, dry_run=dry_run)
 
-        return "needs_review:execution_timeout", duration_ms
+        return result, duration_ms
 
     safe_error = redact_secrets(str(e), secrets)
     logger.error(

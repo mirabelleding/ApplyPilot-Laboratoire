@@ -334,6 +334,8 @@ class ExecutionSettings(_Model):
     max_tailor_attempts: Positive = 5
     poll_interval: Positive = 60
     apply_timeout: Positive = 600
+    inactivity_timeout: Positive = 120
+    tool_timeout: Positive = 90
     max_tool_calls: Positive = 120
     window_size: Annotated[
         str,

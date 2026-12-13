@@ -81,12 +81,58 @@ failures. Agents may recover from interaction errors during execution.
 
 ### Execution Constraints
 
-Application execution is bounded by a per-attempt execution timeout
-and MCP tool-call limit. Reaching either limit results in an application
-requiring review rather than an unconditional retry.
+Each agent subprocess is subject to independent execution constraints:
 
-Execution logs and persistent telemetry retain diagnostic information
-for subsequent analysis.
+| Constraint | Default | Review reason |
+|---|---:|---|
+| Inactivity | 120 s | `inactivity_timeout` |
+| Individual observed MCP invocation | 90 s | `tool_timeout` |
+| Absolute elapsed execution | 600 s | `execution_timeout` |
+| MCP tool-call count | 120 | `tool_call_limit` |
+
+The inactivity deadline is refreshed by observable agent messages,
+reasoning completion, tool lifecycle events, and usage reports; raw pipe
+output and unrecognized events do not refresh it. Tool deadlines are
+tracked independently by invocation ID, including overlapping calls.
+The absolute deadline cannot be extended by progress. If several deadlines
+are exceeded simultaneously, the absolute deadline takes precedence,
+followed by tool timeout and inactivity timeout. A tool deadline requires
+an observable start event and matching invocation ID; otherwise the
+inactivity and absolute deadlines still apply.
+
+Deadline enforcement is independent of blocking subprocess output.
+The monitor uses suspend-aware elapsed clocks on macOS, Linux and Windows;
+other platforms fall back to wall-clock time. Deadlines include system
+suspension and are enforced at the first scheduling opportunity after
+resume. The deadline covers the agent subprocess, not upstream vacancy
+acquisition, browser startup, prompt preparation or final cleanup.
+
+Timeouts are persisted as distinct `needs_review` reasons; interrupted
+applications are not automatically retried. When submission may have
+occurred, the worker log records submission uncertainty. Existing duration
+and token-usage telemetry semantics are unchanged. Tool start and finish
+timestamps and elapsed durations are written to worker logs without
+recording tool arguments or reasoning content.
+
+#### macOS system sleep
+
+A long-running application process does not inherently prevent system
+sleep. macOS may suspend execution during idle sleep or maintenance sleep,
+even on AC power. Python's ordinary monotonic clock on macOS excludes
+system suspension; historical active execution durations can therefore be
+substantially shorter than elapsed wall-clock durations.
+
+For unattended runs, inhibit idle system sleep for the lifetime of the
+application command:
+
+```bash
+caffeinate -i pilot apply
+```
+
+This does not keep the display awake or prevent every form of sleep
+(e.g. closing a laptop lid or explicitly sleeping the system). Diagnose
+suspension using `pmset -g log` and inspect active assertions using
+`pmset -g assertions`. No global power settings are modified by ApplyPilot.
 
 ### Success Rate
 

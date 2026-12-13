@@ -32,7 +32,7 @@ The framework separates vacancy acquisition, application preparation, and browse
 - **Persistent learning** — Shared operational knowledge, structured agent reflection, and human-controlled knowledge resolution.
 - **Semantic retrieval** — Pretrained neural representations and retrieval-augmented screening with verbatim reuse of human-authored responses.
 - **Vacancy intelligence** — Multi-source discovery, canonical deduplication, availability tracking, and bidirectional job-fit evaluation.
-- **Execution orchestration** — Concurrent workers, transactional vacancy acquisition, provider-level scheduling, and reason-based outcome classification.
+- **Execution orchestration** — Concurrent workers, transactional vacancy acquisition, provider-level scheduling, suspend-aware execution constraints, and reason-based outcome classification.
 - **Computational observability** — Persistent, Git revision-aware telemetry for execution diagnostics, token economics, and empirical performance evaluation.
 ## Installation
 
@@ -148,6 +148,34 @@ Workers claim vacancies transactionally and execute agent sessions against the c
 
 The execution layer separates application state from diagnostic events. Outcome classification distinguishes technical failures, ineligible vacancies, unresolved information, and workflows requiring human participation. Runtime-directory locking prevents concurrent independent application runs against the same runtime resources.
 
+#### Execution Constraints
+
+Agent execution is governed by independent temporal and computational constraints,
+enforced programmatically rather than through agent instructions.
+
+| Constraint | Default |
+|---|---:|
+| Absolute execution deadline | 600s |
+| Inactivity timeout | 120s |
+| Individual MCP invocation timeout | 90s |
+| MCP tool-call budget | 120 |
+
+Platform-specific, suspend-aware elapsed-time clocks account for system
+suspension where supported. Independent watchdog monitoring prevents stalled
+agent subprocesses and unresponsive MCP invocations from indefinitely blocking
+application workers.
+
+On macOS, idle system sleep may suspend ongoing execution even when computational
+processes are active. To inhibit idle sleep during unattended application runs:
+
+```bash
+caffeinate -i pilot apply
+```
+
+See [Execution Constraints](docs/execution.md#execution-constraints)
+for deadline enforcement, platform-specific clock selection and timeout
+classification.
+
 See [Architecture](docs/architecture.md) for package responsibilities and execution boundaries, and [Execution and Diagnostics](docs/execution.md) for outcome classification, retry policies and monitoring.
 
 ## Applicant Knowledge and Semantic Retrieval
@@ -178,7 +206,7 @@ pilot --agent-resolve
 
 Knowledge resolution is human-controlled: issue grouping, response authoring and closure are reviewed without LLM rewriting or automatic issue closure.
 
-See [Screening Guide](docs/screening-guide.md), [Dense Semantic Retrieval](docs/dense-semantic-retrieval.md), and [Shared Agent Learning](docs/agent-learning.md).
+See See [Persistent Knowledge and Agent Learning](docs/persistent-knowledge.md). and [Dense Semantic Retrieval](docs/dense-semantic-retrieval.md).
 
 ## Execution Telemetry
 

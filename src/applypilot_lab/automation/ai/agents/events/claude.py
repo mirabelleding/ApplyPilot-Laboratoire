@@ -7,8 +7,10 @@ from applypilot_lab.automation.ai.agents.events.models import (
     AgentEvent,
     LogEvent,
     MessageEvent,
+    ProgressEvent,
     QuotaEvent,
     ToolEvent,
+    ToolLifecycleEvent,
     UsageEvent,
 )
 from applypilot_lab.automation.ai.agents.usage import (
@@ -48,6 +50,19 @@ class ClaudeParser:
 
                 elif block.get("type") == "tool_use":
                     yield self._tool(block)
+                    name = block.get("name", "")
+                    call_id = block.get("id")
+
+                    if (
+                        name.startswith("mcp__")
+                        and isinstance(call_id, str) and call_id
+                    ):
+                        yield ToolLifecycleEvent(
+                            call_id, name, started=True,
+                        )
+
+                elif block.get("type") == "thinking":
+                    yield ProgressEvent()
 
         elif msg_type == "user":
             yield from self._tool_results(msg)
@@ -116,6 +131,11 @@ class ClaudeParser:
             if block.get("type") != "tool_result":
                 continue
             call_id = block.get("tool_use_id", "")
+
+            if isinstance(call_id, str) and call_id:
+                yield ToolLifecycleEvent(call_id, "", started=False)
+
+            yield ProgressEvent()
 
             if call_id in self.simplify_call_ids:
                 self.simplify_call_ids.discard(call_id)

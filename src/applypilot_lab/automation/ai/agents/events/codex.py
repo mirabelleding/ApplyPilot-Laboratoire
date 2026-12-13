@@ -8,9 +8,11 @@ from collections.abc import Iterator
 from applypilot_lab.automation.ai.agents.events.models import (
     AgentEvent,
     MessageEvent,
+    ProgressEvent,
     QuotaEvent,
     SubmissionRiskEvent,
     ToolEvent,
+    ToolLifecycleEvent,
     UsageEvent,
 )
 from applypilot_lab.automation.ai.agents.usage import (
@@ -49,6 +51,19 @@ class CodexParser:
 
             return
 
+        if (
+            msg_type in {"item.started", "item.completed"}
+            and item.get("type") == "mcp_tool_call"
+            and isinstance(item.get("id"), str)
+            and item["id"]
+        ):
+            server = item.get("server", "unknown")
+            tool = item.get("tool", "unknown")
+            yield ToolLifecycleEvent(
+                item["id"], f"{server}/{tool}",
+                started=msg_type == "item.started",
+            )
+
         if msg_type == "item.completed":
             if item.get("type") == "agent_message":
                 text = item.get("text", "")
@@ -58,6 +73,9 @@ class CodexParser:
 
             elif item.get("type") == "mcp_tool_call":
                 yield self._tool(item)
+
+            elif item.get("type") in {"reasoning", "command_execution"}:
+                yield ProgressEvent()
 
         elif msg_type == "turn.completed":
             yield UsageEvent(
