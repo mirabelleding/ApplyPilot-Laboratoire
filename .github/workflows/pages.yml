@@ -8,6 +8,7 @@ on:
       - 'docs/**'
       - 'website/**'
       - '.github/workflows/pages.yml'
+
   pull_request:
     branches: [main]
     paths:
@@ -15,6 +16,7 @@ on:
       - 'docs/**'
       - 'website/**'
       - '.github/workflows/pages.yml'
+
   workflow_dispatch:
 
 permissions:
@@ -33,17 +35,16 @@ jobs:
         with:
           python-version: '3.11'
 
-      - name: Test documentation builder
-        run: uv run --no-project --script website/test_build.py
-
       - name: Generate documentation
-        run: uv run --no-project --script website/build.py --revision "$GITHUB_SHA"
+        run: >-
+          uvx --from git+https://github.com/mirabelleding/Websitize.git@main
+          websitize build --config website/websitize.yml
 
       - name: Upload Pages artifact
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v5
         with:
-          path: build/website
+          path: build/websitize
 
   deploy:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
