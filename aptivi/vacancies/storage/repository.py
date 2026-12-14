@@ -1,7 +1,7 @@
 import sqlite3
 from datetime import datetime, timezone
 
-from aptivi.runtime.config import TAILOR_RESUME
+from aptivi.runtime.config.settings import TAILOR_RESUME
 from aptivi.vacancies.exclusions import (
     EmployerExclusions,
     employer_name,

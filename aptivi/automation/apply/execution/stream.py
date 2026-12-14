@@ -25,7 +25,7 @@ from aptivi.automation.apply.execution.control import RunControl
 from aptivi.automation.apply.execution.watchdog import ExecutionWatchdog
 from aptivi.automation.learning.memory import record_agent_reflection
 from aptivi.interfaces.ui.application import ApplicationDashboard
-from aptivi.runtime import config
+from aptivi.runtime.config import settings as config_settings
 from aptivi.runtime.infrastructure import telemetry
 
 
@@ -179,7 +179,7 @@ class SessionStream:
         if (event.enforce_limit and not self.control.quota_exhausted.is_set()
                 and (
                     self.tool_calls
-                    >= config.DEFAULTS["max_tool_calls"]
+                    >= config_settings.DEFAULTS["max_tool_calls"]
                 )):
             self.dashboard.add_event(
                 f"[W{self.worker_id}] Tool-call limit reached",

@@ -11,7 +11,7 @@ UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
 
 def _load_base_urls() -> dict[str, str | None]:
     """Load site base URLs from config/sites.yaml."""
-    from aptivi.runtime.config import load_base_urls
+    from aptivi.runtime.config.loaders import load_base_urls
 
     return load_base_urls()
 

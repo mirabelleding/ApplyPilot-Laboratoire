@@ -1,11 +1,3 @@
-# User data (NEVER commit)
-profile.json
-resume.txt
-resume.pdf
-*.env
-.env.*
-!.env.example
-
 # Runtime artifacts
 *.db
 *.db-wal
@@ -58,3 +50,6 @@ Thumbs.db
 
 # Playwright
 .playwright-mcp/
+
+# MI77-LAB
+lab/

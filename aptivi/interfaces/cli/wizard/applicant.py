@@ -9,7 +9,11 @@ from rich.panel import Panel
 from rich.prompt import Confirm, IntPrompt, Prompt
 
 from aptivi.documents.resume import ingest_resume_source
-from aptivi.runtime.config import PROFILE_PATH, RESUME_PATH, RESUME_PDF_PATH
+from aptivi.runtime.config.paths import (
+    PROFILE_PATH,
+    RESUME_PATH,
+    RESUME_PDF_PATH,
+)
 from aptivi.runtime.config.schemas import ProfileConfig, validate_config
 from aptivi.runtime.infrastructure.security import private_write_text
 

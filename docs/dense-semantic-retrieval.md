@@ -20,6 +20,8 @@ retrieval and narrative composition to a generative model.
 
 > **Agents shall employ retrieval-augmented screening with verbatim answer reuse,
 > rather than retrieval-augmented text generation.** *(they are not great at it)*
+>
+>The distinction is important: the LLM should identify the appropriate answer, not compose it.
 
 The design prioritizes factual fidelity, authorial control, reproducibility of
 retrieved content, and reduced unnecessary generation. These are design objectives,

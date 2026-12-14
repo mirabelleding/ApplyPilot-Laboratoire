@@ -13,7 +13,9 @@ class CodexLLMClient:
         self.model = model
         self._codex_bin = shutil.which("codex") or "codex"
 
-        from aptivi.runtime.config import codex_login_status
+        from aptivi.runtime.infrastructure.capabilities import (
+            codex_login_status,
+        )
 
         ok, detail = codex_login_status()
 

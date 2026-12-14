@@ -7,14 +7,14 @@ from mcp.server import MCPServer
 from aptivi.automation.learning.semantic_retrieval.embedding import (
     SemanticRetriever,
 )
-from aptivi.runtime import config
+from aptivi.runtime.config import paths as config_paths
 
 
 def build_server(
     search: SemanticRetriever | None = None,
 ) -> MCPServer:
     search = search or SemanticRetriever(
-        config.APP_DIR,
+        config_paths.APP_DIR,
         use_embeddings=os.getenv(
             "APTIVI_SCREENING_EMBEDDINGS",
             "auto",

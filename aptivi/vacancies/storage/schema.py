@@ -1,7 +1,7 @@
 import sqlite3
 from pathlib import Path
 
-from aptivi.runtime.config import DB_PATH
+from aptivi.runtime.config.paths import JOBS_DB_PATH
 from aptivi.vacancies.storage.connection import get_connection
 
 
@@ -27,7 +27,7 @@ def init_db(db_path: Path | str | None = None) -> sqlite3.Connection:
     Returns:
         sqlite3.Connection with the schema initialized.
     """
-    path = db_path or DB_PATH
+    path = db_path or JOBS_DB_PATH
 
     # Ensure parent directory exists
     Path(path).parent.mkdir(parents=True, exist_ok=True)

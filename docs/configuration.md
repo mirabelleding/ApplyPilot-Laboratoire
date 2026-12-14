@@ -118,7 +118,7 @@ on a live posting is held for review rather than submitting an application.
 ```text
 ~/.aptivi/
   settings/       # .env, profile.json, searches.yaml, resume files, ATS overrides
-  db/             # aptivi.db, telemetry.db, memory.db, database backups
+  db/             # jobs.db, telemetry.db, memory.db, database backups
   learning/       # human-editable knowledge and generated Markdown views
   logs/
   reviews/

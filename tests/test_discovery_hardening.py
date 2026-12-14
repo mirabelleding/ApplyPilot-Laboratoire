@@ -4,6 +4,7 @@ import sqlite3
 from types import SimpleNamespace
 
 import pytest
+from aptivi.runtime.config import loaders as config_loaders
 from aptivi.runtime.infrastructure import rate_limit as limits
 
 
@@ -22,7 +23,7 @@ def reset_budgets():
 def test_workday_pagination_failure_retains_first_page(monkeypatch):
     from aptivi.vacancies.discovery import workday
     monkeypatch.setattr(
-        workday.config,
+        config_loaders,
         "load_search_config",
         lambda: {},
     )
@@ -58,7 +59,7 @@ def test_workday_initial_failure_distinguished_from_empty(
 ):
     from aptivi.vacancies.discovery import workday
     monkeypatch.setattr(
-        workday.config,
+        config_loaders,
         "load_search_config",
         lambda: {},
     )

@@ -15,17 +15,23 @@ def doctor(
     """Check your setup and diagnose missing requirements."""
     import shutil
 
-    from aptivi.runtime.config import (
+    from aptivi.runtime.config.environment import load_env
+    from aptivi.runtime.config.paths import (
         PROFILE_PATH,
         RESUME_PATH,
         RESUME_PDF_PATH,
         RESUME_TEX_PATH,
         SEARCH_CONFIG_PATH,
-        codex_login_status,
-        get_agent_backend,
-        get_chrome_path,
+    )
+    from aptivi.runtime.config.selection import (
+        get_agent_backend_name as get_agent_backend,
+    )
+    from aptivi.runtime.config.selection import (
         get_llm_provider,
-        load_env,
+    )
+    from aptivi.runtime.infrastructure.browser import get_chrome_path
+    from aptivi.runtime.infrastructure.capabilities import (
+        codex_login_status,
     )
 
     load_env()
@@ -40,7 +46,7 @@ def doctor(
     # --- Tier 1 checks ---
     # Profile
     if PROFILE_PATH.exists():
-        from aptivi.runtime.config import load_profile
+        from aptivi.runtime.config.loaders import load_profile
         from aptivi.runtime.config.schemas import ConfigError
 
         try:
@@ -85,7 +91,7 @@ def doctor(
 
     # Search config
     if SEARCH_CONFIG_PATH.exists():
-        from aptivi.runtime.config import load_search_config
+        from aptivi.runtime.config.loaders import load_search_config
         from aptivi.runtime.config.schemas import ConfigError
 
         try:
@@ -103,12 +109,12 @@ def doctor(
             "Will use example config — run 'aptivi init'",
         ))
 
-    from aptivi.runtime.config import DEFAULTS
     from aptivi.runtime.config.schemas import (
         ConfigError,
         ExecutionSettings,
         validate_config,
     )
+    from aptivi.runtime.config.settings import DEFAULTS
     from aptivi.vacancies.discovery.ats.crawler import load_employers
 
     try:
@@ -231,7 +237,9 @@ def doctor(
     results.append(("Agent backend", ok_mark, backend))
 
     if backend == "codex":
-        from aptivi.runtime.config import codex_login_status
+        from aptivi.runtime.infrastructure.capabilities import (
+            codex_login_status,
+        )
         codex_bin = shutil.which("codex")
 
         if codex_bin:
@@ -343,7 +351,10 @@ def doctor(
     console.print()
 
     # Tier summary
-    from aptivi.runtime.config import TIER_LABELS, get_tier
+    from aptivi.runtime.infrastructure.capabilities import (
+        TIER_LABELS,
+        get_tier,
+    )
     tier = get_tier()
     console.print(
         f"[bold]Current tier: Tier {tier} — {TIER_LABELS[tier]}[/bold]",

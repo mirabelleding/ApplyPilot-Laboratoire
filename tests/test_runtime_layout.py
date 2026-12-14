@@ -1,4 +1,4 @@
-from aptivi.runtime import config
+from aptivi.runtime.config import paths as config_paths
 from aptivi.runtime.config.paths import ensure_dirs
 
 
@@ -18,7 +18,7 @@ def test_ensure_dirs_does_not_create_optional_document_dirs(
         "TAILORED_DIR": "tailored_resumes",
         "COVER_LETTER_DIR": "cover_letters",
     }.items():
-        monkeypatch.setattr(config, key, tmp_path / name)
+        monkeypatch.setattr(config_paths, key, tmp_path / name)
     ensure_dirs()
     assert (tmp_path / "db").is_dir()
     assert (tmp_path / "settings").is_dir()

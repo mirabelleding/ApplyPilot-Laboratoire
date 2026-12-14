@@ -8,7 +8,7 @@ from rich.console import Console
 from rich.panel import Panel
 from rich.prompt import Confirm, Prompt
 
-from aptivi.runtime.config import ENV_PATH
+from aptivi.runtime.config.paths import ENV_PATH
 from aptivi.runtime.infrastructure.security import private_write_text
 
 console = Console()
@@ -141,7 +141,9 @@ def _setup_ai_features() -> None:
     )
 
 
-from aptivi.runtime.config import codex_login_status as _check_codex_login
+from aptivi.runtime.infrastructure.capabilities import (
+    codex_login_status as _check_codex_login,
+)
 
 
 def _setup_auto_apply() -> None:

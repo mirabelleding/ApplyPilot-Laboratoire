@@ -296,9 +296,9 @@ def test_cannot_resolve_technical_issue_interactively(tmp_path):
 
 
 def test_legacy_migration_and_cli_view(tmp_path, monkeypatch):
-    from aptivi.runtime import config
+    from aptivi.runtime.config import paths as config_paths
 
-    monkeypatch.setattr(config, "APP_DIR", tmp_path)
+    monkeypatch.setattr(config_paths, "APP_DIR", tmp_path)
     old = tmp_path / "pending_questions.json"
     old.write_text(json.dumps([{
         "question": "Legacy literal question?",
@@ -357,12 +357,14 @@ def test_generated_prompt_uses_scoped_context_and_stable_prefix(
     monkeypatch,
 ):
     from aptivi.automation.apply.prompt import builder as prompt
-    from aptivi.runtime import config
+    from aptivi.runtime.config import loaders as config_loaders
+    from aptivi.runtime.config import paths as config_paths
+    from aptivi.runtime.config import settings as config_settings
 
-    monkeypatch.setattr(config, "APP_DIR", tmp_path)
-    monkeypatch.setattr(config, "SIMPLIFY_ENABLED", True)
-    monkeypatch.setattr(config, "load_search_config", lambda: {})
-    monkeypatch.setattr(config, "load_blocked_sso", lambda: [])
+    monkeypatch.setattr(config_paths, "APP_DIR", tmp_path)
+    monkeypatch.setattr(config_settings, "SIMPLIFY_ENABLED", True)
+    monkeypatch.setattr(config_loaders, "load_search_config", lambda: {})
+    monkeypatch.setattr(config_loaders, "load_blocked_sso", lambda: [])
     memory = Memory(tmp_path)
     other = ACCOUNT | {
         "portal_id": "https://other.wd1.myworkdayjobs.com/tenant",

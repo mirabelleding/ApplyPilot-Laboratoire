@@ -21,6 +21,7 @@ from aptivi.automation.learning.semantic_retrieval.vector_index import (
     StaleSourceError,
     VectorIndex,
 )
+from aptivi.runtime.config.paths import memory_db_path
 
 DEFAULT_EMBEDDING_MODEL = "BAAI/bge-small-en-v1.5"
 
@@ -115,7 +116,7 @@ class SemanticRetriever:
         use_embeddings: bool = True,
     ):
         self.index = VectorIndex(
-            app_dir / "db" / "memory.db",
+            memory_db_path(app_dir),
             app_dir / "learning" / "EXPERIENCE_ANSWERS.md",
         )
         self.cache = app_dir / "screening-models"

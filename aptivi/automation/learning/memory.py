@@ -23,7 +23,8 @@ from aptivi.automation.learning.reflection import (
     normalize,
     parse_reflection,
 )
-from aptivi.runtime import config
+from aptivi.runtime.config import loaders as config_loaders
+from aptivi.runtime.config import paths as config_paths
 
 logger = logging.getLogger(__name__)
 _CHECKED = re.compile(
@@ -87,10 +88,10 @@ class Memory:
         self.app_dir = (
             Path(app_dir)
             if app_dir is not None
-            else config.APP_DIR
+            else config_paths.APP_DIR
         )
         self.root = self.app_dir / "learning"
-        self.database = self.app_dir / "db" / "memory.db"
+        self.database = config_paths.memory_db_path(self.app_dir)
         self.open_issues = self.root / "OPEN_ISSUES.md"
         self.memory = self.root / "MEMORY.md"
         self.knowledge = self.root / "KNOWLEDGE.md"
@@ -599,7 +600,7 @@ def record_agent_reflection(
     try:
         Memory().record(
             output, outcome,
-            profile if profile is not None else config.load_profile(),
+            profile if profile is not None else config_loaders.load_profile(),
             dry_run=dry_run,
         )
 

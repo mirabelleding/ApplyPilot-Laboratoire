@@ -9,7 +9,7 @@ from aptivi.interfaces.cli.wizard.environment import (
     _setup_auto_apply,
 )
 from aptivi.interfaces.cli.wizard.searches import _setup_searches
-from aptivi.runtime.config import APP_DIR, ensure_dirs
+from aptivi.runtime.config.paths import APP_DIR, ensure_dirs
 
 console = Console()
 
@@ -51,7 +51,11 @@ def run_wizard() -> None:
     console.print()
 
     # Done — show tier status
-    from aptivi.runtime.config import TIER_COMMANDS, TIER_LABELS, get_tier
+    from aptivi.runtime.infrastructure.capabilities import (
+        TIER_COMMANDS,
+        TIER_LABELS,
+        get_tier,
+    )
 
     tier = get_tier()
 

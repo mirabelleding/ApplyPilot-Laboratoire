@@ -14,7 +14,11 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-from aptivi.runtime.config import RESUME_PATH, RESUME_PDF_PATH, RESUME_TEX_PATH
+from aptivi.runtime.config.paths import (
+    RESUME_PATH,
+    RESUME_PDF_PATH,
+    RESUME_TEX_PATH,
+)
 
 log = logging.getLogger(__name__)
 

@@ -1,4 +1,4 @@
-from aptivi.runtime import config
+from aptivi.runtime.config import loaders as config_loaders
 
 ANSWERING = """== ANSWERING STRATEGY ==
 
@@ -258,7 +258,7 @@ def _build_authentication(profile: dict) -> str:
     personal = profile["personal"]
     credentials = profile.get("portal_credentials", {})
     blocked_sso = (
-        ", ".join(config.load_blocked_sso())
+        ", ".join(config_loaders.load_blocked_sso())
         or "unsupported providers"
     )
 

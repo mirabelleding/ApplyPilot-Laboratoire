@@ -8,7 +8,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass, field
 from subprocess import Popen
 
-from aptivi.runtime import config
+from aptivi.runtime.config import settings as config_settings
 from aptivi.runtime.infrastructure.processes import _kill_process_tree
 
 
@@ -17,7 +17,7 @@ class RunControl:
     """Share execution state between workers belonging to a single run."""
 
     poll_interval: int = field(
-        default_factory=lambda: config.DEFAULTS["poll_interval"],
+        default_factory=lambda: config_settings.DEFAULTS["poll_interval"],
     )
     stop_event: threading.Event = field(
         default_factory=threading.Event,

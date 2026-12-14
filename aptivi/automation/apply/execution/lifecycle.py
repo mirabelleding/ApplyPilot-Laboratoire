@@ -10,7 +10,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import TextIO
 
-from aptivi.runtime import config
+from aptivi.runtime.config import loaders as config_loaders
 from aptivi.runtime.infrastructure.security import (
     known_secrets,
     private_append,
@@ -112,7 +112,7 @@ def run_logging(log_dir: Path) -> Iterator[None]:
         # The CLI validates the profile before execution. Do not make an
         # additional profile validation failure a prerequisite for logging.
         try:
-            secrets = known_secrets(config.load_profile())
+            secrets = known_secrets(config_loaders.load_profile())
 
         except Exception:
             secrets = known_secrets({})

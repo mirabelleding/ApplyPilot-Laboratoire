@@ -121,14 +121,15 @@ def test_packaged_configs_validate():
     from pathlib import Path
 
     import yaml
-    from aptivi.runtime import config
+    from aptivi.runtime.config import paths as config_paths
+    from aptivi.runtime.config import settings as config_settings
 
     root = Path(__file__).resolve().parents[1]
     profile = json.loads(
         (root / "examples/profile.example.json").read_text(encoding="utf-8"),
     )
     searches = yaml.safe_load(
-        (config.CONFIG_DIR / "searches.default.yaml").read_text(encoding="utf-8"),
+        (config_paths.CONFIG_DIR / "searches.default.yaml").read_text(encoding="utf-8"),
     )
     assert (
         validate_config(profile, ProfileConfig, "profile.json")
@@ -139,9 +140,9 @@ def test_packaged_configs_validate():
         is searches
     )
     assert validate_config(
-        config.DEFAULTS, ExecutionSettings,
+        config_settings.DEFAULTS, ExecutionSettings,
         "execution defaults",
-    ) is config.DEFAULTS
+    ) is config_settings.DEFAULTS
 
 
 @pytest.mark.parametrize(

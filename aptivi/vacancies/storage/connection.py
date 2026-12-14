@@ -2,7 +2,7 @@ import sqlite3
 import threading
 from pathlib import Path
 
-from aptivi.runtime.config import DB_PATH
+from aptivi.runtime.config.paths import JOBS_DB_PATH
 
 _local = threading.local()
 
@@ -21,7 +21,7 @@ def get_connection(
     Returns:
         sqlite3.Connection configured with WAL mode and row factory.
     """
-    path = str(db_path or DB_PATH)
+    path = str(db_path or JOBS_DB_PATH)
 
     if not hasattr(_local, 'connections'):
         _local.connections = {}
@@ -48,7 +48,7 @@ def get_connection(
 
 def close_connection(db_path: Path | str | None = None) -> None:
     """Close the cached connection for the current thread."""
-    path = str(db_path or DB_PATH)
+    path = str(db_path or JOBS_DB_PATH)
 
     if hasattr(_local, 'connections'):
         conn = _local.connections.pop(path, None)

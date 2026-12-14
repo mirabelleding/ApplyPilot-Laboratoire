@@ -23,10 +23,15 @@ Paths are relative to `aptivi/`.
 | `automation/apply/` | Application management, prompts, outcome policies, and execution |
 | `automation/integrations/` | External services and specialized MCP interfaces |
 | `automation/learning/` | Persistent knowledge, account observations, reflection, and semantic retrieval |
-| `runtime/config/` | Validated configuration schemas, runtime settings, and packaged resources |
-| `runtime/infrastructure/` | Shared process, browser, network, security, provenance, and telemetry services |
+| `runtime/config/` | Runtime paths, environment loading, validated settings, provider selection, configuration loaders and schemas |
+| `runtime/infrastructure/` | Dependency and capability detection, shared process, browser, network, security, provenance, and telemetry services |
 | `interfaces/cli/` | CLI registration, command handlers, and initialization |
 | `interfaces/ui/` | Terminal and HTML presentation |
+
+Configuration paths, dotenv loading, validated runtime settings, provider selection, and deserialization reside in separate modules.
+Runtime capability detection resides in `runtime/infrastructure/capabilities.py`.
+Preparation LLM clients are constructed lazily by `automation/ai/llm/factory.py`.
+Package initializers expose public interfaces rather than contain implementations.
 
 ## Orchestration Layers
 
@@ -213,7 +218,7 @@ execution, and diagnostic artefacts.
 | Location | Responsibility |
 |---|---|
 | `settings/` | Applicant profile, search configuration, provider settings, and runtime inputs |
-| `db/aptivi.db` | Vacancy records, application state, and discovery-related persistence |
+| `db/jobs.db` | Vacancy records, application state, and discovery-related persistence |
 | `db/memory.db` | Operational reflections, lessons, account observations, issues, and the rebuildable answer index |
 | `db/telemetry.db` | Run and attempt measurements, agent usage, and source provenance |
 | `learning/` | Human-maintained knowledge and narrative answers; generated operational views |

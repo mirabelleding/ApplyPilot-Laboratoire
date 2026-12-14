@@ -3,7 +3,7 @@ from pathlib import Path
 
 from aptivi.automation.ai.agents.backends import get_agent_backend
 from aptivi.automation.ai.agents.mcp import _make_codex_overrides
-from aptivi.runtime import config
+from aptivi.runtime.config import paths as config_paths
 from aptivi.runtime.infrastructure.browser import BASE_CDP_PORT
 
 
@@ -17,12 +17,12 @@ def build_manual_command(
     """Build a copy-paste command for manually running the agent."""
     backend = get_agent_backend(agent, model=model)
     port = BASE_CDP_PORT + worker_id
-    mcp_path = config.APP_DIR / f".mcp-apply-{worker_id}.json"
+    mcp_path = config_paths.APP_DIR / f".mcp-apply-{worker_id}.json"
 
     if backend.name == "codex":
         return (
             f"codex exec --model {backend.model} --dangerously-bypass-approvals-and-sandbox "
-            f'--cd "{config.APP_DIR}" --skip-git-repo-check '
+            f'--cd "{config_paths.APP_DIR}" --skip-git-repo-check '
             f"{shlex.join(_make_codex_overrides(port))} "
             f'--output-last-message "{prompt_file.with_suffix(".last-message.txt")}" '
             f'< "{prompt_file}"'
@@ -66,7 +66,7 @@ def _build_agent_command(
 
         return cmd, last_message_path
 
-    mcp_config_path = config.APP_DIR / f".mcp-apply-{worker_id}.json"
+    mcp_config_path = config_paths.APP_DIR / f".mcp-apply-{worker_id}.json"
     cmd = [
         binary,
         "--model",

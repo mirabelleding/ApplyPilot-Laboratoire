@@ -4,7 +4,8 @@ import json
 import os
 import sys
 
-from aptivi.runtime import config
+from aptivi.runtime.config import paths as config_paths
+from aptivi.runtime.config import settings as config_settings
 
 
 def build_playwright_override_args(cdp_port: int) -> list[str]:
@@ -12,7 +13,7 @@ def build_playwright_override_args(cdp_port: int) -> list[str]:
     args = [
         "@playwright/mcp@latest",
         f"--cdp-endpoint=http://localhost:{cdp_port}",
-        f"--viewport-size={config.DEFAULTS['viewport']}",
+        f"--viewport-size={config_settings.DEFAULTS['viewport']}",
         "--caps=vision",
     ]
 
@@ -59,7 +60,7 @@ def build_gmail_override_args(mail_context: str = "") -> list[str]:
         "-c",
         (
             "mcp_servers.gmail.env.APTIVI_DIR="
-            f"{json.dumps(str(config.APP_DIR.resolve()))}"
+            f"{json.dumps(str(config_paths.APP_DIR.resolve()))}"
         ),
         "-c",
         'mcp_servers.gmail.tools.mailbox_status.approval_mode="approve"',
@@ -79,7 +80,7 @@ def build_screening_mcp_config() -> dict:
             "-m",
             "aptivi.automation.integrations.screening_mcp",
         ],
-        "env": {"APTIVI_DIR": str(config.APP_DIR.resolve())},
+        "env": {"APTIVI_DIR": str(config_paths.APP_DIR.resolve())},
     }
 
 
@@ -107,7 +108,7 @@ def _make_mcp_config(cdp_port: int, mail_context: str = "") -> dict:
                 "args": [
                     "@playwright/mcp@latest",
                     f"--cdp-endpoint=http://localhost:{cdp_port}",
-                    f"--viewport-size={config.DEFAULTS['viewport']}",
+                    f"--viewport-size={config_settings.DEFAULTS['viewport']}",
                 ],
             },
         }
@@ -115,7 +116,7 @@ def _make_mcp_config(cdp_port: int, mail_context: str = "") -> dict:
 
     mcp_config["mcpServers"]["screening"] = build_screening_mcp_config()
 
-    if config.SIMPLIFY_ENABLED:
+    if config_settings.SIMPLIFY_ENABLED:
         mcp_config["mcpServers"]["simplify"] = build_simplify_mcp_config(cdp_port)
         mcp_config["mcpServers"]["playwright"]["args"].append("--caps=vision")
 
@@ -130,7 +131,7 @@ def _make_mcp_config(cdp_port: int, mail_context: str = "") -> dict:
                 "aptivi.automation.integrations.gmail_mcp",
             ],
             "env": {
-                "APTIVI_DIR": str(config.APP_DIR.resolve()),
+                "APTIVI_DIR": str(config_paths.APP_DIR.resolve()),
                 "APTIVI_MAIL_CONTEXT": mail_context,
             },
         }
@@ -146,7 +147,7 @@ def _make_codex_overrides(
     args = build_playwright_override_args(cdp_port)
     args.extend(build_screening_override_args())
 
-    if config.SIMPLIFY_ENABLED:
+    if config_settings.SIMPLIFY_ENABLED:
         args.extend(build_simplify_override_args(cdp_port))
 
     if (

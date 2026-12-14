@@ -11,9 +11,9 @@ import re
 import time
 from datetime import datetime, timezone
 
-from aptivi.automation.ai.llm import get_client
+from aptivi.automation.ai.llm.factory import get_client
 from aptivi.documents.resume import load_resume_text
-from aptivi.runtime.config import load_search_config
+from aptivi.runtime.config.loaders import load_search_config
 from aptivi.vacancies.storage.connection import get_connection
 from aptivi.vacancies.storage.repository import get_jobs_by_stage
 

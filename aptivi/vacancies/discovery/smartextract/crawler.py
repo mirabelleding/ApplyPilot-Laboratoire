@@ -12,8 +12,8 @@ import yaml
 from aptivi.automation.ai.llm.parsing import (
     extract_scraping_json as extract_json,
 )
-from aptivi.runtime import config
-from aptivi.runtime.config import CONFIG_DIR
+from aptivi.runtime.config import loaders as config_loaders
+from aptivi.runtime.config.paths import CONFIG_DIR
 from aptivi.vacancies.discovery.locations import remote_allowed
 from aptivi.vacancies.discovery.smartextract.cleaning import clean_page_html
 from aptivi.vacancies.discovery.smartextract.extraction import (
@@ -49,7 +49,7 @@ def _load_location_filter(search_cfg: dict | None = None):
     """Load location accept/reject lists from search config."""
 
     if search_cfg is None:
-        search_cfg = config.load_search_config()
+        search_cfg = config_loaders.load_search_config()
     accept = search_cfg.get("location_accept", [])
     reject = search_cfg.get("location_reject_non_remote", [])
 
@@ -111,13 +111,13 @@ def _store_jobs_filtered(
     """Store jobs with location filtering. Returns (new, existing)."""
     accepted = []
     filtered = 0
-    search_cfg = config.load_search_config()
+    search_cfg = config_loaders.load_search_config()
     exclude_titles = search_cfg.get("exclude_titles", [])
 
     for job in jobs:
         url = job.get("url")
 
-        if config.title_excluded(job.get("title"), exclude_titles):
+        if config_loaders.title_excluded(job.get("title"), exclude_titles):
              continue
 
         if not url:
@@ -367,7 +367,7 @@ def build_scrape_targets(
         sites = load_sites()
 
     if search_cfg is None:
-        search_cfg = config.load_search_config()
+        search_cfg = config_loaders.load_search_config()
 
     queries_cfg = search_cfg.get("queries", [])
     queries = [q["query"] for q in queries_cfg]
@@ -531,7 +531,7 @@ def run_smart_extract(
     Returns:
         Dict with stats: total_new, total_existing, passed, total.
     """
-    search_cfg = config.load_search_config()
+    search_cfg = config_loaders.load_search_config()
     accept_locs, reject_locs = _load_location_filter(search_cfg)
 
     targets = build_scrape_targets(sites=sites, search_cfg=search_cfg)

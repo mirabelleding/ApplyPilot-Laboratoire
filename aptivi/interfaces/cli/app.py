@@ -8,7 +8,7 @@ from rich.logging import RichHandler
 
 from aptivi import __version__
 from aptivi.automation.learning.memory import read_open_issues
-from aptivi.runtime import config
+from aptivi.runtime.config import environment as config_environment
 
 console = get_console()
 
@@ -46,7 +46,7 @@ def _resolve_callback(value: bool) -> None:
             resolve_interactively,
         )
 
-        config.load_env()
+        config_environment.load_env()
         resolve_interactively()
         raise typer.Exit()
 

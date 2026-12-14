@@ -24,7 +24,9 @@ from aptivi.automation.apply.execution.watchdog import (
 from aptivi.automation.apply.prompt import builder as prompt_mod
 from aptivi.automation.learning.memory import record_agent_reflection
 from aptivi.interfaces.ui.application import ApplicationDashboard
-from aptivi.runtime import config
+from aptivi.runtime.config import loaders as config_loaders
+from aptivi.runtime.config import paths as config_paths
+from aptivi.runtime.config import settings as config_settings
 from aptivi.runtime.infrastructure import telemetry
 from aptivi.runtime.infrastructure.processes import _kill_process_tree
 from aptivi.runtime.infrastructure.security import (
@@ -102,9 +104,9 @@ def run_job(
 
         watchdog = ExecutionWatchdog(
             proc,
-            absolute_timeout=config.DEFAULTS["apply_timeout"],
-            inactivity_timeout=config.DEFAULTS["inactivity_timeout"],
-            tool_timeout=config.DEFAULTS["tool_timeout"],
+            absolute_timeout=config_settings.DEFAULTS["apply_timeout"],
+            inactivity_timeout=config_settings.DEFAULTS["inactivity_timeout"],
+            tool_timeout=config_settings.DEFAULTS["tool_timeout"],
             worker_id=worker_id,
         )
         stream.watchdog = watchdog
@@ -239,7 +241,7 @@ def _prepare_session(job, port, worker_id, model, dry_run, save_page, log_dir, a
         resume_text = txt_path.read_text(encoding="utf-8")
 
     worker_dir = reset_worker_dir(worker_id)
-    profile = config.load_profile()
+    profile = config_loaders.load_profile()
     secrets = known_secrets(profile)
 
     agent_prompt = prompt_mod.build_prompt(
@@ -257,7 +259,7 @@ def _prepare_session(job, port, worker_id, model, dry_run, save_page, log_dir, a
     )
     mail_context = build_mail_context(job)
 
-    mcp_config_path = config.APP_DIR / f".mcp-apply-{worker_id}.json"
+    mcp_config_path = config_paths.APP_DIR / f".mcp-apply-{worker_id}.json"
 
     if backend.name == "claude":
         private_write_text(mcp_config_path, json.dumps(_make_mcp_config(port, mail_context)))
@@ -292,7 +294,7 @@ def _prepare_session(job, port, worker_id, model, dry_run, save_page, log_dir, a
         f"{job['title'][:40]} @ {job.get('site', '')}"
     )
 
-    log_dir = log_dir or config.LOG_DIR
+    log_dir = log_dir or config_paths.LOG_DIR
     private_directory(log_dir)
 
     worker_log = log_dir / f"worker-{worker_id}.log"

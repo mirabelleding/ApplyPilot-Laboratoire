@@ -1,7 +1,7 @@
 import json
 import time
 
-from aptivi.automation.ai.llm import get_client
+from aptivi.automation.ai.llm.factory import get_client
 
 
 def format_strategy_briefing(intel: dict) -> str:

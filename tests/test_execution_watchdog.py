@@ -21,7 +21,7 @@ from aptivi.automation.apply.execution.watchdog import (
     ExecutionWatchdog,
 )
 from aptivi.automation.apply.outcomes import classify_result
-from aptivi.runtime import config
+from aptivi.runtime.config import settings as config_settings
 
 
 @pytest.fixture
@@ -278,7 +278,7 @@ def test_session_returns_review_on_timeout(
     for key, value in zip((
         "apply_timeout", "inactivity_timeout", "tool_timeout",
     ), limits):
-        monkeypatch.setitem(config.DEFAULTS, key, value)
+        monkeypatch.setitem(config_settings.DEFAULTS, key, value)
 
     result, _ = session.run_job({}, 0, dashboard=Mock(), dry_run=True)
 

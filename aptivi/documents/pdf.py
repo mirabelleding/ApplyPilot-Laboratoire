@@ -9,7 +9,7 @@ import logging
 from pathlib import Path
 
 from aptivi.documents.resume import compile_latex_to_pdf
-from aptivi.runtime.config import TAILORED_DIR
+from aptivi.runtime.config.paths import TAILORED_DIR
 
 log = logging.getLogger(__name__)
 

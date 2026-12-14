@@ -16,7 +16,7 @@ from aptivi.automation.learning.semantic_retrieval.corpus import (
     append_answer,
     parse_answers,
 )
-from aptivi.runtime import config
+from aptivi.runtime.config import loaders as config_loaders
 
 
 @dataclass(frozen=True)
@@ -131,7 +131,7 @@ def _diff(old: str, new: str, name: str) -> None:
 def resolve_interactively(memory: Memory | None = None) -> None:
     """Stage user-authored changes, review both files, then close selected issues."""
     memory = memory or Memory()
-    profile = config.load_profile()
+    profile = config_loaders.load_profile()
     knowledge, issues = memory.resolution_snapshot(profile)
     bank = memory.read_screening_answers()
 

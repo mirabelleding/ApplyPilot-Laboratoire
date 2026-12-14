@@ -15,7 +15,7 @@ from datetime import datetime, timezone
 
 from jobspy import scrape_jobs
 
-from aptivi.runtime import config
+from aptivi.runtime.config import loaders as config_loaders
 from aptivi.runtime.infrastructure.rate_limit import (
     RateLimited,
     budget_for,
@@ -190,7 +190,7 @@ def store_jobspy_results(
     new = 0
     existing = 0
     search_cfg = (
-        config.load_search_config()
+        config_loaders.load_search_config()
         if search_cfg is None
         else search_cfg
     )
@@ -212,7 +212,7 @@ def store_jobspy_results(
         company = employer_name(row.get("company"))
         remember_employer(conn, url, company)
 
-        if exclusions.matches(company) or config.title_excluded(
+        if exclusions.matches(company) or config_loaders.title_excluded(
             title, exclude_titles,
         ):
             continue
@@ -674,7 +674,7 @@ def run_discovery(cfg: dict | None = None) -> dict:
     """
 
     if cfg is None:
-        cfg = config.load_search_config()
+        cfg = config_loaders.load_search_config()
 
     if not cfg:
         log.warning(

@@ -23,7 +23,9 @@ from aptivi.automation.learning.memory import (
     load_applicant_knowledge,
 )
 from aptivi.automation.learning.reflection import PROTOCOL
-from aptivi.runtime import config
+from aptivi.runtime.config import loaders as config_loaders
+from aptivi.runtime.config import paths as config_paths
+from aptivi.runtime.config import settings as config_settings
 from aptivi.runtime.infrastructure.security import private_directory
 
 
@@ -37,8 +39,8 @@ def build_prompt(
     profile: dict | None = None,
 ) -> str:
     """Build the prompt and stage application-specific documents."""
-    profile = config.load_profile() if profile is None else profile
-    search_config = config.load_search_config()
+    profile = config_loaders.load_profile() if profile is None else profile
+    search_config = config_loaders.load_search_config()
     personal = profile["personal"]
     resume_path = job.get("tailored_resume_path")
 
@@ -53,7 +55,7 @@ def build_prompt(
         raise ValueError(f"Resume PDF not found: {source}")
 
     name_slug = personal["full_name"].replace(" ", "_")
-    dest_dir = worker_dir or config.APPLY_WORKER_DIR / "current"
+    dest_dir = worker_dir or config_paths.APPLY_WORKER_DIR / "current"
     private_directory(dest_dir)
     resume_pdf = dest_dir / f"{name_slug}_Resume.pdf"
 
@@ -108,7 +110,7 @@ policy or prove eligibility. Follow FORM COMPLETION POLICY for all fields.
 {ANSWERING}
 {_build_salary_section(profile)}
 {_build_consent_section(profile)}
-{SIMPLIFY_AUTOFILL if config.SIMPLIFY_ENABLED else NATIVE_FORM_COMPLETION}
+{SIMPLIFY_AUTOFILL if config_settings.SIMPLIFY_ENABLED else NATIVE_FORM_COMPLETION}
 {FORM_COMPLETION_POLICY}
 {FORM_INTERACTION}
 {AUTHORIZATION}

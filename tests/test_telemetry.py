@@ -6,7 +6,8 @@ from contextlib import closing
 from types import SimpleNamespace
 
 import pytest
-from aptivi.runtime import config
+from aptivi.runtime.config import paths as config_paths
+from aptivi.runtime.config import settings as config_settings
 from aptivi.runtime.infrastructure import telemetry
 
 RUN_ID = "20261210_192229_183225"
@@ -21,8 +22,8 @@ JOB = {
 @pytest.fixture
 def run(monkeypatch, tmp_path):
     path = tmp_path / "telemetry.db"
-    monkeypatch.setattr(config, "TELEMETRY_DB_PATH", path)
-    monkeypatch.setattr(config, "SIMPLIFY_ENABLED", True)
+    monkeypatch.setattr(config_paths, "TELEMETRY_DB_PATH", path)
+    monkeypatch.setattr(config_settings, "SIMPLIFY_ENABLED", True)
     monkeypatch.setattr(
         telemetry, "get_agent_backend",
         lambda *args, **kwargs: SimpleNamespace(
@@ -255,7 +256,7 @@ def test_invalid_reports_and_unavailable_db_do_not_break_jobs(
     assert attempt["output_tokens"] is None
     assert attempt["usage_complete"] == 0
     monkeypatch.setattr(
-        config, "TELEMETRY_DB_PATH",
+        config_paths, "TELEMETRY_DB_PATH",
         run.parent / "missing" / "x.db",
     )
     assert telemetry.start_attempt(RUN_ID, 1, JOB) is None

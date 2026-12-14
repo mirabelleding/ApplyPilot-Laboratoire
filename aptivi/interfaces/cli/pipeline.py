@@ -85,7 +85,7 @@ def run(
             )
             raise typer.Exit(code=1)
 
-    from aptivi.runtime.config import load_search_config
+    from aptivi.runtime.config.loaders import load_search_config
     from aptivi.runtime.config.schemas import ConfigError, validate_sources
 
     try:
@@ -107,7 +107,9 @@ def run(
     llm_stages = {"score", "tailor", "cover"}
 
     if any(s in stage_list for s in llm_stages) or "all" in stage_list:
-        from aptivi.runtime.config import check_tier
+        from aptivi.runtime.infrastructure.capabilities import (
+            check_tier,
+        )
         check_tier(2, "AI scoring/tailoring")
 
     # Validate the --validation flag value

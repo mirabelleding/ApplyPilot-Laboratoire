@@ -9,7 +9,8 @@ from aptivi.automation.apply.execution.scheduling import (
     release_quota_job,
 )
 from aptivi.automation.apply.prompt import builder as prompt_mod
-from aptivi.runtime import config
+from aptivi.runtime.config import loaders as config_loaders
+from aptivi.runtime.config import paths as config_paths
 from aptivi.runtime.infrastructure.browser import BASE_CDP_PORT
 from aptivi.runtime.infrastructure.security import (
     known_secrets,
@@ -54,7 +55,7 @@ def gen_prompt(
             if txt_path and txt_path.exists()
             else ""
         )
-        profile = config.load_profile()
+        profile = config_loaders.load_profile()
         diagnostic_profile = {
             **profile,
             "portal_credentials": {
@@ -74,18 +75,18 @@ def gen_prompt(
         # Restore the previous claim state; a diagnostic is not an attempt.
         release_quota_job(job)
 
-    config.ensure_dirs()
+    config_paths.ensure_dirs()
     site_slug = re.sub(r"[^\w-]+", "_", job.get("site") or "unknown")[:20]
     title_slug = re.sub(r"[^\w-]+", "_", job["title"])[:30]
     stamp = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
     prompt_file = (
-        config.LOG_DIR
+        config_paths.LOG_DIR
         / f"prompt_{stamp}_{site_slug}_{title_slug}.txt"
     )
     private_write_text(prompt_file, prompt)
 
     port = BASE_CDP_PORT + worker_id
-    mcp_path = config.APP_DIR / f".mcp-apply-{worker_id}.json"
+    mcp_path = config_paths.APP_DIR / f".mcp-apply-{worker_id}.json"
     private_write_text(mcp_path, json.dumps(_make_mcp_config(port)))
 
     return prompt_file

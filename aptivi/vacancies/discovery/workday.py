@@ -19,8 +19,8 @@ from html.parser import HTMLParser
 
 import yaml
 
-from aptivi.runtime import config
-from aptivi.runtime.config import CONFIG_DIR
+from aptivi.runtime.config import loaders as config_loaders
+from aptivi.runtime.config.paths import CONFIG_DIR
 from aptivi.runtime.infrastructure.rate_limit import RateLimited, budget_for
 from aptivi.vacancies.discovery import workday_cache
 from aptivi.vacancies.discovery.locations import remote_allowed
@@ -56,7 +56,7 @@ def _load_location_filter(search_cfg: dict | None = None):
     """Load location accept/reject lists from search config."""
 
     if search_cfg is None:
-        search_cfg = config.load_search_config()
+        search_cfg = config_loaders.load_search_config()
 
     accept = search_cfg.get("location_accept", [])
     reject = search_cfg.get("location_reject_non_remote", [])
@@ -259,7 +259,7 @@ def search_employer(
     if outcome is None:
         outcome = {}
     outcome.update(pages=0, error=None)
-    exclude_titles = config.load_search_config().get(
+    exclude_titles = config_loaders.load_search_config().get(
         "exclude_titles",
         [],
     )
@@ -292,7 +292,7 @@ def search_employer(
             break
 
         for j in postings:
-            if config.title_excluded(j.get("title"), exclude_titles):
+            if config_loaders.title_excluded(j.get("title"), exclude_titles):
                 continue
 
             loc = j.get("locationsText", "")
@@ -572,7 +572,7 @@ def _process_one(
         }
 
     search_cfg = (
-        config.load_search_config()
+        config_loaders.load_search_config()
         if search_cfg is None
         else search_cfg
     )
@@ -791,7 +791,7 @@ def run_workday_discovery(
 
         return {"found": 0, "new": 0, "existing": 0, "queries": 0}
 
-    search_cfg = config.load_search_config()
+    search_cfg = config_loaders.load_search_config()
     queries_cfg = search_cfg.get("queries", [])
     accept_locs, reject_locs = _load_location_filter(search_cfg)
 

@@ -13,7 +13,8 @@ import httpx
 import yaml
 from bs4 import BeautifulSoup
 
-from aptivi.runtime import config
+from aptivi.runtime.config import loaders as config_loaders
+from aptivi.runtime.config import paths as config_paths
 from aptivi.runtime.infrastructure.rate_limit import budget_for
 from aptivi.vacancies.discovery.ats.freshness import (
     fresh_enough,
@@ -82,8 +83,8 @@ def load_employers(provider: str) -> dict:
     employers = {}
 
     for path in (
-        config.CONFIG_DIR / f"{provider}.yaml",
-        config.SETTINGS_DIR / f"{provider}.yaml",
+        config_paths.CONFIG_DIR / f"{provider}.yaml",
+        config_paths.SETTINGS_DIR / f"{provider}.yaml",
     ):
         if path.exists():
             from aptivi.runtime.config.schemas import (
@@ -266,7 +267,7 @@ def run_ats_crawl(
     search: dict | None = None,
 ) -> dict:
     """Fetch complete boards, filter new jobs, and reconcile previously seen jobs."""
-    search = config.load_search_config() if search is None else search
+    search = config_loaders.load_search_config() if search is None else search
 
     if provider not in search.get(
         "ats_sources",
@@ -335,7 +336,7 @@ def run_ats_crawl(
                         j["title"],
                         queries,
                     )
-                               and not config.title_excluded(
+                               and not config_loaders.title_excluded(
                                    j["title"], excludes,
                                )
                                and location_matches(

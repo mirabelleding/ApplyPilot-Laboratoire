@@ -1,82 +1,87 @@
-import importlib.util
+import json
+import subprocess
+import sys
 
-import dotenv
 import pytest
 from aptivi.automation.apply.prompt import builder as prompt
-from aptivi.runtime import config
+from aptivi.runtime.config import loaders as config_loaders
+from aptivi.runtime.config import settings as config_settings
+
+
+def _read_configuration(*, ignore_dotenv: bool = False):
+    code = (
+        "import json\n"
+        "import dotenv\n"
+        + ("dotenv.load_dotenv = lambda *a, **k: None\n"
+           if ignore_dotenv else "")
+        + "from aptivi.runtime.config import paths, settings\n"
+        "print(json.dumps([str(paths.APP_DIR), "
+        "str(paths.JOBS_DB_PATH), "
+        "settings.SIMPLIFY_ENABLED, "
+        "str(paths.MEMORY_DB_PATH), str(paths.TELEMETRY_DB_PATH)]))\n"
+    )
+
+    return subprocess.run(
+        [sys.executable, "-c", code],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
 
 
 @pytest.mark.parametrize(
     "value, expected",
-    [
-        (None, False),
-        ("true", True),
-        ("false", False),
-        (" TRUE ", True),
-    ],
+    [(None, False), ("true", True), ("false", False), (" TRUE ", True)],
 )
-def test_simplify_configuration(
-    monkeypatch,
-    tmp_path,
-    value,
-    expected,
-):
+def test_simplify_configuration(monkeypatch, tmp_path, value, expected):
     monkeypatch.setenv("APTIVI_DIR", str(tmp_path))
     monkeypatch.delenv("APTIVI_SIMPLIFY_ENABLED", raising=False)
     monkeypatch.setenv("APTIVI_TAILOR_RESUME", "true")
-    monkeypatch.setattr(
-        dotenv, "load_dotenv",
-        lambda *args, **kwargs: None,
-    )
 
     if value is not None:
         monkeypatch.setenv("APTIVI_SIMPLIFY_ENABLED", value)
-
-    spec = importlib.util.spec_from_file_location(
-        "config_test", config.__file__,
-    )
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    assert module.APP_DIR == tmp_path
-    assert module.DB_PATH == tmp_path / "db/aptivi.db"
-    assert module.SIMPLIFY_ENABLED is expected
+    result = _read_configuration(ignore_dotenv=True)
+    assert result.returncode == 0, result.stderr
+    assert json.loads(result.stdout) == [
+        str(tmp_path), str(tmp_path / "db/jobs.db"), expected,
+        str(tmp_path / "db/memory.db"),
+        str(tmp_path / "db/telemetry.db"),
+    ]
 
 
 def test_simplify_invalid_configuration(monkeypatch, tmp_path):
     monkeypatch.setenv("APTIVI_DIR", str(tmp_path))
     monkeypatch.setenv("APTIVI_SIMPLIFY_ENABLED", "yes")
     monkeypatch.setenv("APTIVI_TAILOR_RESUME", "true")
-    monkeypatch.setattr(
-        dotenv, "load_dotenv",
-        lambda *args, **kwargs: None,
-    )
-    spec = importlib.util.spec_from_file_location(
-        "config_test", config.__file__,
-    )
-    module = importlib.util.module_from_spec(spec)
-
-    with pytest.raises(
-        ValueError,
-        match="APTIVI_SIMPLIFY_ENABLED must be true or false",
-    ):
-        spec.loader.exec_module(module)
+    result = _read_configuration(ignore_dotenv=True)
+    assert result.returncode != 0
+    assert "APTIVI_SIMPLIFY_ENABLED must be true or false" in result.stderr
 
 
 def test_simplify_configuration_from_dotenv(monkeypatch, tmp_path):
     monkeypatch.setenv("APTIVI_DIR", str(tmp_path))
     monkeypatch.delenv("APTIVI_SIMPLIFY_ENABLED", raising=False)
     monkeypatch.setenv("APTIVI_TAILOR_RESUME", "true")
-    (tmp_path / "settings").mkdir(parents=True, exist_ok=True)
+    (tmp_path / "settings").mkdir(parents=True)
     (tmp_path / "settings" / ".env").write_text(
-        "APTIVI_SIMPLIFY_ENABLED=true\n",
-        encoding="utf-8",
+        "APTIVI_SIMPLIFY_ENABLED=true\n", encoding="utf-8",
     )
-    spec = importlib.util.spec_from_file_location(
-        "config_test", config.__file__,
+    result = _read_configuration()
+    assert result.returncode == 0, result.stderr
+    assert json.loads(result.stdout)[2] is True
+
+
+def test_environment_overrides_dotenv(monkeypatch, tmp_path):
+    monkeypatch.setenv("APTIVI_DIR", str(tmp_path))
+    monkeypatch.setenv("APTIVI_SIMPLIFY_ENABLED", "false")
+    monkeypatch.setenv("APTIVI_TAILOR_RESUME", "true")
+    (tmp_path / "settings").mkdir(parents=True)
+    (tmp_path / "settings" / ".env").write_text(
+        "APTIVI_SIMPLIFY_ENABLED=true\n", encoding="utf-8",
     )
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    assert module.SIMPLIFY_ENABLED is True
+    result = _read_configuration()
+    assert result.returncode == 0, result.stderr
+    assert json.loads(result.stdout)[2] is False
 
 
 @pytest.mark.parametrize("enabled", [False, True])
@@ -87,9 +92,9 @@ def test_prompt_selects_completion_workflow(
     enabled,
     dry_run,
 ):
-    monkeypatch.setattr(config, "SIMPLIFY_ENABLED", enabled)
-    monkeypatch.setattr(config, "load_search_config", lambda: {})
-    monkeypatch.setattr(config, "load_blocked_sso", lambda: [])
+    monkeypatch.setattr(config_settings, "SIMPLIFY_ENABLED", enabled)
+    monkeypatch.setattr(config_loaders, "load_search_config", lambda: {})
+    monkeypatch.setattr(config_loaders, "load_blocked_sso", lambda: [])
     monkeypatch.setattr(prompt, "load_agent_context", lambda *_: "{}")
     monkeypatch.setattr(
         prompt,

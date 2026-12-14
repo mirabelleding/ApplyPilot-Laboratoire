@@ -4,7 +4,7 @@ from aptivi.vacancies.storage import repository
 import sqlite3
 
 import pytest
-from aptivi.runtime import config
+from aptivi.runtime.config import loaders as config_loaders
 from aptivi.vacancies import canonical
 from aptivi.vacancies import storage as database
 
@@ -12,7 +12,7 @@ from aptivi.vacancies import storage as database
 @pytest.fixture
 def status_db(monkeypatch):
     monkeypatch.setattr(
-        config,
+        config_loaders,
         "load_search_config",
         lambda: {"exclude_employers": ["Excluded Employer"]},
     )

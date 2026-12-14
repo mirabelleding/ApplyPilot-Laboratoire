@@ -15,7 +15,9 @@ import time
 from pathlib import Path
 from urllib.request import urlopen
 
-from aptivi.runtime import config
+from aptivi.runtime.config import paths as config_paths
+from aptivi.runtime.config import settings as config_settings
+from aptivi.runtime.infrastructure import browser as runtime_browser
 from aptivi.runtime.infrastructure.browser import BASE_CDP_PORT
 from aptivi.runtime.infrastructure.security import (
     private_append,
@@ -47,7 +49,7 @@ def setup_worker_profile(worker_id: int) -> Path:
     Returns:
         Path to the worker's Chrome user-data directory.
     """
-    profile_dir = config.CHROME_WORKER_DIR / f"worker-{worker_id}"
+    profile_dir = config_paths.CHROME_WORKER_DIR / f"worker-{worker_id}"
 
     if (profile_dir / "Default").exists():
         return profile_dir  # Already initialized
@@ -58,14 +60,14 @@ def setup_worker_profile(worker_id: int) -> Path:
     for wid in range(10):
         if wid == worker_id:
             continue
-        candidate = config.CHROME_WORKER_DIR / f"worker-{wid}"
+        candidate = config_paths.CHROME_WORKER_DIR / f"worker-{wid}"
 
         if (candidate / "Default").exists():
             source = candidate
             break
 
     if source is None:
-        source = config.get_chrome_user_data()
+        source = runtime_browser.get_chrome_user_data()
 
     logger.info(
         "[worker-%d] Copying Chrome profile from %s (first time setup)...",
@@ -176,7 +178,7 @@ def reset_worker_dir(worker_id: int) -> Path:
     Returns:
         Path to the clean worker directory.
     """
-    worker_dir = config.APPLY_WORKER_DIR / f"worker-{worker_id}"
+    worker_dir = config_paths.APPLY_WORKER_DIR / f"worker-{worker_id}"
 
     if worker_dir.exists():
         shutil.rmtree(str(worker_dir), ignore_errors=True)
@@ -238,7 +240,7 @@ class BrowserManager:
         # Patch preferences to suppress restore nag
         _suppress_restore_nag(profile_dir)
 
-        chrome_exe = config.get_chrome_path()
+        chrome_exe = runtime_browser.get_chrome_path()
 
         cmd = [
             chrome_exe,
@@ -247,7 +249,7 @@ class BrowserManager:
             "--profile-directory=Default",
             "--no-first-run",
             "--no-default-browser-check",
-            f"--window-size={config.DEFAULTS['window_size']}",
+            f"--window-size={config_settings.DEFAULTS['window_size']}",
             "--disable-session-crashed-bubble",
             "--disable-features=InfiniteSessionRestore,PasswordManagerOnboarding",
             "--hide-crash-restore-bubble",
@@ -264,7 +266,7 @@ class BrowserManager:
             cmd.append("--headless=new")
 
         # On Unix, start in a new process group so we can kill the whole tree
-        log_dir = log_dir or config.LOG_DIR
+        log_dir = log_dir or config_paths.LOG_DIR
         private_directory(log_dir)
 
         chrome_log = log_dir / f"chrome-{worker_id}.log"

@@ -3,12 +3,13 @@ import sqlite3
 from datetime import datetime, timedelta, timezone
 from urllib.parse import urlsplit
 
-from aptivi.runtime import config
+from aptivi.runtime.config import paths as config_paths
+from aptivi.runtime.config import settings as config_settings
 from aptivi.vacancies.storage.connection import get_connection
 
 
 def _load_blocked():
-    from aptivi.runtime.config import load_blocked_sites
+    from aptivi.runtime.config.loaders import load_blocked_sites
 
     return load_blocked_sites()
 
@@ -20,7 +21,7 @@ def acquire_job(
     dry_run: bool = False,
 ) -> dict | None:
     """Atomically acquire the next eligible job from the application queue."""
-    tailor_resume = config.TAILOR_RESUME
+    tailor_resume = config_settings.TAILOR_RESUME
 
     ready_status = (
         "apply_status IS NULL"
@@ -85,7 +86,7 @@ def acquire_job(
             params: list = [
                 tailor_resume,
                 retry_before,
-                config.DEFAULTS["max_apply_attempts"],
+                config_settings.DEFAULTS["max_apply_attempts"],
                 min_score,
             ]
 
@@ -152,7 +153,7 @@ def acquire_job(
         job = dict(row)
 
         if not tailor_resume:
-            job["tailored_resume_path"] = str(config.RESUME_PDF_PATH)
+            job["tailored_resume_path"] = str(config_paths.RESUME_PDF_PATH)
 
         return job
 

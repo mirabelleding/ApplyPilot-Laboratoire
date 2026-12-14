@@ -2,7 +2,8 @@ import sqlite3
 
 import pytest
 from aptivi.automation.apply.execution import scheduling
-from aptivi.runtime import config
+from aptivi.runtime.config import loaders as config_loaders
+from aptivi.runtime.config import settings as config_settings
 from aptivi.vacancies.exclusions import (
     EmployerExclusions,
     normalize_employer,
@@ -46,7 +47,7 @@ def test_structured_employer():
 @pytest.fixture
 def excluded_db(tmp_path, monkeypatch):
     search = {"exclude_employers": ["Acme"]}
-    monkeypatch.setattr(config, "load_search_config", lambda: search)
+    monkeypatch.setattr(config_loaders, "load_search_config", lambda: search)
     conn = init_db(tmp_path / "jobs.db")
     yield conn, search
     conn.close()
@@ -114,7 +115,7 @@ def test_alias_exclusion_and_targeted_application(
         "SELECT COUNT(*) FROM eligible_jobs_work_queue",
     ).fetchone()[0] == 0
     monkeypatch.setattr(scheduling, "get_connection", lambda: conn)
-    monkeypatch.setattr(config, "TAILOR_RESUME", False)
+    monkeypatch.setattr(config_settings, "TAILOR_RESUME", False)
     assert scheduling.acquire_job(target_url=url) is None
     assert scheduling.acquire_job() is None
     assert conn.execute(

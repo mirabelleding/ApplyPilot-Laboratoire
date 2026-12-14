@@ -10,7 +10,8 @@ from datetime import datetime, timezone
 
 from aptivi.automation.ai.agents.backends import get_agent_backend
 from aptivi.automation.ai.agents.usage import normalize_usage
-from aptivi.runtime import config
+from aptivi.runtime.config import paths as config_paths
+from aptivi.runtime.config import settings as config_settings
 from aptivi.runtime.infrastructure.provenance import git_version
 from aptivi.vacancies.identity import canonical_job_identity
 
@@ -115,7 +116,7 @@ def _now() -> str:
 
 
 def _connect() -> sqlite3.Connection:
-    conn = sqlite3.connect(config.TELEMETRY_DB_PATH, timeout=2)
+    conn = sqlite3.connect(config_paths.TELEMETRY_DB_PATH, timeout=2)
     conn.execute("PRAGMA foreign_keys = ON")
     conn.execute("PRAGMA busy_timeout = 2000")
 
@@ -124,7 +125,7 @@ def _connect() -> sqlite3.Connection:
 
 def initialize() -> None:
     """Create the independent database before launching parallel workers."""
-    config.TELEMETRY_DB_PATH.parent.mkdir(parents=True, exist_ok=True)
+    config_paths.TELEMETRY_DB_PATH.parent.mkdir(parents=True, exist_ok=True)
 
     with closing(_connect()) as conn:
         conn.execute("PRAGMA journal_mode = WAL")
@@ -192,7 +193,7 @@ def start_run(
             """,
             (
                 run_id, _now(), backend.name, backend.model,
-                workers, int(dry_run), int(config.SIMPLIFY_ENABLED),
+                workers, int(dry_run), int(config_settings.SIMPLIFY_ENABLED),
                 git_version(),
             ),
         )

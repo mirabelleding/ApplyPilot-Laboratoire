@@ -8,7 +8,7 @@ from aptivi.automation.learning.semantic_retrieval.corpus import (
     HEADER,
     parse_answers,
 )
-from aptivi.runtime import config
+from aptivi.runtime.config import loaders as config_loaders
 
 ISSUES = [
     {
@@ -67,7 +67,7 @@ def test_invalid_group(invalid):
 
 def test_user_groups_and_skips(monkeypatch):
     memory = FakeMemory()
-    monkeypatch.setattr(config, 'load_profile', lambda: {})
+    monkeypatch.setattr(config_loaders, 'load_profile', lambda: {})
     responses = iter([
         '1,2', 'Go',
         'Describe Go experience?',
@@ -88,7 +88,7 @@ def test_user_groups_and_skips(monkeypatch):
 
 def test_back_undoes_group(monkeypatch):
     memory = FakeMemory()
-    monkeypatch.setattr(config, 'load_profile', lambda: {})
+    monkeypatch.setattr(config_loaders, 'load_profile', lambda: {})
     responses = iter([
         '1,2', 'Go', 'Describe Go?',
         'Old answer', '1', '/back',

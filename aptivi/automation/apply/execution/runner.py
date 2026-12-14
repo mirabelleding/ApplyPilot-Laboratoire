@@ -16,7 +16,7 @@ from aptivi.automation.apply.execution.lifecycle import (
 )
 from aptivi.automation.apply.execution.worker import worker_loop
 from aptivi.interfaces.ui.application import ApplicationDashboard
-from aptivi.runtime import config
+from aptivi.runtime.config import paths as config_paths
 from aptivi.runtime.infrastructure import telemetry
 from aptivi.runtime.infrastructure.security import private_directory
 
@@ -53,11 +53,11 @@ def main(
         continuous: Whether to continue polling when the queue is empty.
     """
 
-    config.ensure_dirs()
+    config_paths.ensure_dirs()
 
     try:
-        with application_run_lock(config.APP_DIR):
-            run_log_dir = config.LOG_DIR / datetime.now().strftime(
+        with application_run_lock(config_paths.APP_DIR):
+            run_log_dir = config_paths.LOG_DIR / datetime.now().strftime(
                 "%Y%m%d_%H%M%S_%f"
             )
             private_directory(run_log_dir, exist_ok=False)

@@ -5,7 +5,7 @@ from urllib.parse import urlsplit
 from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
 from playwright.sync_api import sync_playwright
 
-from aptivi.automation.ai.llm import get_client
+from aptivi.automation.ai.llm.factory import get_client
 from aptivi.automation.ai.llm.parsing import (
     extract_scraping_json as extract_json,
 )

@@ -186,6 +186,8 @@ Application workers share persistent operational memory and applicant knowledge.
 ### Retrieval-Augmented Screening
 
 > **Agents shall employ retrieval-augmented screening with verbatim answer reuse, rather than retrieval-augmented text generation.** *(they are not great at it)*
+>
+>The distinction is important: the LLM should identify the appropriate answer, not compose it.
 
 Semantic matching is separated from narrative composition. Reference questions and their category/title context are encoded locally using the pretrained BERT-based `BAAI/bge-small-en-v1.5` model via FastEmbed and ONNX Runtime. Normalized 384-dimensional vectors are cached in SQLite and ranked by exact cosine similarity. Answer bodies are not embedded.
 

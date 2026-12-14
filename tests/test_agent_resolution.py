@@ -10,7 +10,7 @@ from aptivi.automation.learning.knowledge_resolution import (
 )
 from aptivi.automation.learning.memory import Memory
 from aptivi.automation.learning.semantic_retrieval.corpus import parse_answers
-from aptivi.runtime import config
+from aptivi.runtime.config import loaders as config_loaders
 
 ISSUE = {
     'id': 'notice-period',
@@ -23,7 +23,7 @@ UPDATED = '# Applicant Knowledge\n\n- Notice period: two weeks.\n'
 
 
 def prepare(tmp_path, monkeypatch):
-    monkeypatch.setattr(config, 'load_profile', lambda: PROFILE)
+    monkeypatch.setattr(config_loaders, 'load_profile', lambda: PROFILE)
     memory = Memory(tmp_path)
     memory.record(
         'REFLECTION: ' + json.dumps({'issues': [ISSUE]}),

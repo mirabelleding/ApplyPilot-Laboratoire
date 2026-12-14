@@ -16,7 +16,8 @@ from aptivi.pipeline.stages import (
     STAGE_ORDER,
     _resolve_stages,
 )
-from aptivi.runtime.config import ensure_dirs, load_env
+from aptivi.runtime.config.environment import load_env
+from aptivi.runtime.config.paths import ensure_dirs
 from aptivi.vacancies.storage.connection import get_connection
 from aptivi.vacancies.storage.repository import get_stats
 from aptivi.vacancies.storage.schema import init_db
@@ -438,7 +439,7 @@ def run_pipeline(
     if stages is None:
         stages = ["all"]
     ordered = _resolve_stages(stages)
-    from aptivi.runtime.config import load_search_config
+    from aptivi.runtime.config.loaders import load_search_config
     from aptivi.runtime.config.schemas import ConfigError, validate_sources
     validate_sources(sources)
 

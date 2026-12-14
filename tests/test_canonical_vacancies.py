@@ -1,7 +1,7 @@
 import sqlite3
 
 import pytest
-from aptivi.runtime import config
+from aptivi.runtime.config import loaders as config_loaders
 from aptivi.vacancies.canonical import (
     init_canonical_schema,
     is_current_work_item,
@@ -17,7 +17,7 @@ ALIAS = "https://www.linkedin.com/jobs/view/123456789"
 @pytest.fixture(autouse=True)
 def search_config(monkeypatch):
     monkeypatch.setattr(
-        config,
+        config_loaders,
         "load_search_config",
         lambda: {"exclude_employers": ["Excluded Employer"]},
     )

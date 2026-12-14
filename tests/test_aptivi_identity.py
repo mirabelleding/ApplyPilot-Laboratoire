@@ -1,9 +1,8 @@
 from importlib.metadata import distribution
 
-from typer.testing import CliRunner
-
 from aptivi import __version__
 from aptivi.interfaces.cli import app
+from typer.testing import CliRunner
 
 
 def test_distribution_entry_point() -> None:

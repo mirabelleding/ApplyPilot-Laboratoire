@@ -4,7 +4,9 @@ import os
 import shutil
 from dataclasses import dataclass
 
-from aptivi.runtime import config
+from aptivi.runtime.config import environment as config_environment
+from aptivi.runtime.config import selection as config_selection
+from aptivi.runtime.infrastructure import capabilities as runtime_capabilities
 
 
 @dataclass(frozen=True)
@@ -20,12 +22,12 @@ def get_agent_backend(
     preferred: str | None = None,
     model: str | None = None,
 ) -> AgentBackend:
-    config.load_env()
+    config_environment.load_env()
 
-    configured_backend = config.get_agent_backend_name()
+    configured_backend = config_selection.get_agent_backend_name()
     backend = (preferred or configured_backend).strip().lower()
 
-    if backend not in config.AGENT_BACKENDS:
+    if backend not in config_selection.AGENT_BACKENDS:
         backend = configured_backend
 
     if model is None and backend == configured_backend:
@@ -49,4 +51,4 @@ def get_agent_backend(
 def codex_login_ok() -> tuple[bool, str]:
     """Check Codex login status."""
 
-    return config.codex_login_status()
+    return runtime_capabilities.codex_login_status()

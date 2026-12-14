@@ -6,7 +6,7 @@ from rich.panel import Panel
 from rich.prompt import Confirm, Prompt
 
 from aptivi.interfaces.cli.wizard.applicant import _ask_csv, _ask_nonempty
-from aptivi.runtime.config import CONFIG_DIR, SEARCH_CONFIG_PATH
+from aptivi.runtime.config.paths import CONFIG_DIR, SEARCH_CONFIG_PATH
 from aptivi.runtime.config.schemas import (
     ATS_SOURCES,
     JOBSPY_SOURCES,

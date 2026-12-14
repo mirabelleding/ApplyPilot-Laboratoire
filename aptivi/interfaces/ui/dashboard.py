@@ -17,7 +17,7 @@ from pathlib import Path
 
 from rich.console import Console
 
-from aptivi.runtime.config import APP_DIR, DB_PATH
+from aptivi.runtime.config.paths import APP_DIR, JOBS_DB_PATH
 from aptivi.vacancies.storage.connection import get_connection
 
 console = Console()

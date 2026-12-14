@@ -59,8 +59,8 @@ def normalize_employer(value: object) -> str:
 class EmployerExclusions:
     def __init__(self, search: dict | None = None):
         if search is None:
-            from aptivi.runtime import config
-            search = config.load_search_config()
+            from aptivi.runtime.config import loaders as config_loaders
+            search = config_loaders.load_search_config()
         self.names = frozenset(filter(
             None,
             map(

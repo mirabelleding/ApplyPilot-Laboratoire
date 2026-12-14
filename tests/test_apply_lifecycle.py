@@ -11,7 +11,8 @@ from aptivi.automation.apply.execution.lifecycle import (
     initialize_worker_logs,
     run_logging,
 )
-from aptivi.runtime import config
+from aptivi.runtime.config import loaders as config_loaders
+from aptivi.runtime.config import paths as config_paths
 
 
 def test_lock_rejects_other_process_and_releases(tmp_path):
@@ -45,7 +46,7 @@ def test_lock_releases_on_exception(tmp_path):
 
 
 def test_run_logs_survive_empty_queue_and_redact(tmp_path, monkeypatch):
-    monkeypatch.setattr(config, "load_profile", lambda: {
+    monkeypatch.setattr(config_loaders, "load_profile", lambda: {
         "portal_credentials": {"password": "test-password-123"},
     })
     monkeypatch.setenv("OPENAI_API_KEY", "test-api-key-456")
@@ -91,7 +92,7 @@ def test_run_logs_survive_empty_queue_and_redact(tmp_path, monkeypatch):
 
 
 def test_early_exception_persisted(tmp_path, monkeypatch):
-    monkeypatch.setattr(config, "load_profile", lambda: {})
+    monkeypatch.setattr(config_loaders, "load_profile", lambda: {})
 
     with pytest.raises(ValueError, match="startup"):
         with run_logging(tmp_path):
@@ -108,12 +109,12 @@ def test_runner_rejects_second_run_before_creating_logs(
 ):
     from aptivi.automation.apply.execution import runner
 
-    monkeypatch.setattr(config, "APP_DIR", tmp_path)
-    monkeypatch.setattr(config, "LOG_DIR", tmp_path / "logs")
+    monkeypatch.setattr(config_paths, "APP_DIR", tmp_path)
+    monkeypatch.setattr(config_paths, "LOG_DIR", tmp_path / "logs")
     monkeypatch.setattr(
-        config, "ensure_dirs", lambda: config.LOG_DIR.mkdir(exist_ok=True),
+        config_paths, "ensure_dirs", lambda: config_paths.LOG_DIR.mkdir(exist_ok=True),
     )
-    monkeypatch.setattr(config, "load_profile", lambda: {})
+    monkeypatch.setattr(config_loaders, "load_profile", lambda: {})
     calls = []
     monkeypatch.setattr(runner, "_run", lambda *a, **k: calls.append(1))
 
@@ -121,17 +122,17 @@ def test_runner_rejects_second_run_before_creating_logs(
         with pytest.raises(SystemExit, match="Another application run"):
             runner.main()
 
-    assert not list(config.LOG_DIR.iterdir())
+    assert not list(config_paths.LOG_DIR.iterdir())
     assert not calls
     runner.main()
     assert calls == [1]
-    assert len(list(config.LOG_DIR.glob("*/pipeline.log"))) == 1
+    assert len(list(config_paths.LOG_DIR.glob("*/pipeline.log"))) == 1
 
 
 def test_empty_worker_writes_diagnostics(tmp_path, monkeypatch):
     from aptivi.automation.apply.execution import worker
 
-    monkeypatch.setattr(config, "load_profile", lambda: {})
+    monkeypatch.setattr(config_loaders, "load_profile", lambda: {})
     monkeypatch.setattr(worker, "acquire_job", lambda **kwargs: None)
 
     class Dashboard:
@@ -154,7 +155,7 @@ def test_empty_worker_writes_diagnostics(tmp_path, monkeypatch):
 def test_acquisition_failure_is_logged(tmp_path, monkeypatch):
     from aptivi.automation.apply.execution import worker
 
-    monkeypatch.setattr(config, "load_profile", lambda: {})
+    monkeypatch.setattr(config_loaders, "load_profile", lambda: {})
 
     def fail(**kwargs):
         raise RuntimeError("database unavailable")

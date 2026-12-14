@@ -10,7 +10,7 @@ import re
 import time
 from datetime import datetime, timezone
 
-from aptivi.automation.ai.llm import get_client
+from aptivi.automation.ai.llm.factory import get_client
 from aptivi.documents.resume import load_resume_text
 from aptivi.documents.validation import (
     BANNED_WORDS,
@@ -18,7 +18,8 @@ from aptivi.documents.validation import (
     sanitize_text,
     validate_cover_letter,
 )
-from aptivi.runtime.config import COVER_LETTER_DIR, load_profile
+from aptivi.runtime.config.loaders import load_profile
+from aptivi.runtime.config.paths import COVER_LETTER_DIR
 from aptivi.vacancies.storage.connection import get_connection
 
 log = logging.getLogger(__name__)

@@ -4,11 +4,11 @@ from google.oauth2.credentials import Credentials
 from google_auth_oauthlib.flow import InstalledAppFlow
 from googleapiclient.discovery import build
 
-from aptivi.runtime.config import (
+from aptivi.runtime.config.loaders import load_profile
+from aptivi.runtime.config.paths import (
     GMAIL_CREDENTIALS_PATH,
     GMAIL_DIR,
     GMAIL_TOKEN_PATH,
-    load_profile,
 )
 from aptivi.runtime.infrastructure.security import (
     private_directory,

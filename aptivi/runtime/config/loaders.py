@@ -1,16 +1,16 @@
 """Load and validate user and packaged configuration."""
 import re
 
-from aptivi.runtime import config
+from aptivi.runtime.config import paths as config_paths
 
 
 def load_profile() -> dict:
     """Load user profile from ~/.aptivi/settings/profile.json."""
     import json
 
-    if not config.PROFILE_PATH.exists():
+    if not config_paths.PROFILE_PATH.exists():
         raise FileNotFoundError(
-            f"Profile not found at {config.PROFILE_PATH}. Run `aptivi init` first."
+            f"Profile not found at {config_paths.PROFILE_PATH}. Run `aptivi init` first."
         )
     from aptivi.runtime.config.schemas import (
         ConfigError,
@@ -20,17 +20,17 @@ def load_profile() -> dict:
 
     try:
         data = json.loads(
-            config.PROFILE_PATH.read_text(encoding="utf-8"),
+            config_paths.PROFILE_PATH.read_text(encoding="utf-8"),
         )
 
     except json.JSONDecodeError as exc:
         raise ConfigError(
-            f"{config.PROFILE_PATH}: invalid JSON at line {exc.lineno}",
+            f"{config_paths.PROFILE_PATH}: invalid JSON at line {exc.lineno}",
         ) from None
 
     return validate_config(
         data, ProfileConfig,
-        str(config.PROFILE_PATH),
+        str(config_paths.PROFILE_PATH),
     )
 
 
@@ -44,9 +44,9 @@ def load_search_config() -> dict:
         validate_config,
     )
     path = (
-        config.SEARCH_CONFIG_PATH
-        if config.SEARCH_CONFIG_PATH.exists()
-        else config.CONFIG_DIR / "searches.default.yaml"
+        config_paths.SEARCH_CONFIG_PATH
+        if config_paths.SEARCH_CONFIG_PATH.exists()
+        else config_paths.CONFIG_DIR / "searches.default.yaml"
     )
 
     if not path.exists():
@@ -64,7 +64,7 @@ def load_search_config() -> dict:
 def load_sites_config() -> dict:
     """Load sites.yaml configuration (sites list, blocked domains, etc.)."""
     import yaml
-    path = config.CONFIG_DIR / "sites.yaml"
+    path = config_paths.CONFIG_DIR / "sites.yaml"
 
     if not path.exists():
         return {}
@@ -78,7 +78,7 @@ def load_blocked_sites() -> tuple[set[str], list[str]]:
     Returns:
         (blocked_site_names, blocked_url_patterns)
     """
-    cfg = config.load_sites_config()
+    cfg = load_sites_config()
     blocked = cfg.get("blocked", {})
     sites = set(blocked.get("sites", []))
     patterns = blocked.get("url_patterns", [])
@@ -88,14 +88,14 @@ def load_blocked_sites() -> tuple[set[str], list[str]]:
 
 def load_blocked_sso() -> list[str]:
     """Load blocked SSO domains from sites.yaml."""
-    cfg = config.load_sites_config()
+    cfg = load_sites_config()
 
     return cfg.get("blocked_sso", [])
 
 
 def load_base_urls() -> dict[str, str | None]:
     """Load site base URLs for URL resolution from sites.yaml."""
-    cfg = config.load_sites_config()
+    cfg = load_sites_config()
 
     return cfg.get("base_urls", {})
 

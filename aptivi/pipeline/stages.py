@@ -49,7 +49,7 @@ def _run_discover(
     from importlib import import_module
 
     from aptivi.interfaces.ui.discovery import render_summary
-    from aptivi.runtime.config import load_search_config
+    from aptivi.runtime.config.loaders import load_search_config
     from aptivi.runtime.config.schemas import validate_sources
     from aptivi.vacancies.discovery.results import DiscoveryResult, summarize
 

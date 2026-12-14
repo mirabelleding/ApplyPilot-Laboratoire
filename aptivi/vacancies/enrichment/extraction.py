@@ -2,7 +2,7 @@ import json
 import logging
 import time
 
-from aptivi.automation.ai.llm import get_client
+from aptivi.automation.ai.llm.factory import get_client
 from aptivi.vacancies.enrichment.cleaning import (
     clean_description,
     extract_main_content,

@@ -12,7 +12,7 @@ from aptivi.automation.ai.agents.backends import (
     get_agent_backend,
 )
 from aptivi.interfaces.cli.bootstrap import _bootstrap
-from aptivi.runtime import config
+from aptivi.runtime.config import settings as config_settings
 
 console = get_console()
 
@@ -87,8 +87,10 @@ def apply(
     """Launch auto-apply to submit job applications."""
     _bootstrap()
 
-    from aptivi.runtime.config import PROFILE_PATH as _profile_path
-    from aptivi.runtime.config import check_tier
+    from aptivi.runtime.config.paths import (
+        PROFILE_PATH as _profile_path,
+    )
+    from aptivi.runtime.infrastructure.capabilities import check_tier
     from aptivi.vacancies.storage.connection import get_connection
 
     # --- Utility modes (no Chrome/Claude needed) ---
@@ -142,7 +144,10 @@ def apply(
         )
         raise typer.Exit(code=1)
 
-    from aptivi.runtime.config import load_profile, load_search_config
+    from aptivi.runtime.config.loaders import (
+        load_profile,
+        load_search_config,
+    )
     from aptivi.runtime.config.schemas import ConfigError
 
     try:
@@ -167,7 +172,7 @@ def apply(
         raise typer.Exit(code=1) from None
 
     # Check 3: Tailored resumes exist (skip for --gen with --url)
-    if config.TAILOR_RESUME and not (gen and url):
+    if config_settings.TAILOR_RESUME and not (gen and url):
         conn = get_connection()
         from aptivi.vacancies.exclusions import prepare_work_queue
         prepare_work_queue(conn)
