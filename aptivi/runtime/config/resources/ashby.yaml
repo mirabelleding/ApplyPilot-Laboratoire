@@ -1,5 +1,5 @@
 # Public employer job boards; run aptivi doctor --check-boards to verify API availability.
-# Override or extend in ~/.applypilot/ashby.yaml.
+# Override or extend in ~/.aptivi/settings/ashby.yaml.
 employers:
   posthog:
     name: "PostHog"

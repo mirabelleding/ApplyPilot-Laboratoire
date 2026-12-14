@@ -5,7 +5,7 @@ from aptivi.runtime import config
 
 
 def load_profile() -> dict:
-    """Load user profile from ~/.applypilot/settings/profile.json."""
+    """Load user profile from ~/.aptivi/settings/profile.json."""
     import json
 
     if not config.PROFILE_PATH.exists():
@@ -35,7 +35,7 @@ def load_profile() -> dict:
 
 
 def load_search_config() -> dict:
-    """Load search configuration from ~/.applypilot/settings/searches.yaml."""
+    """Load search configuration from ~/.aptivi/settings/searches.yaml."""
     import yaml
 
     from aptivi.runtime.config.schemas import (

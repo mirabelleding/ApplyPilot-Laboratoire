@@ -193,14 +193,14 @@ def doctor(
     else:
         results.append((
             "LLM provider", fail_mark,
-            "Set LLM_PROVIDER in ~/.applypilot/settings/.env (run 'aptivi init')",
+            "Set LLM_PROVIDER in ~/.aptivi/settings/.env (run 'aptivi init')",
         ))
 
     # --- Tier 3 checks ---
     import os
 
     if (
-        os.getenv("APPLYPILOT_GMAIL_ENABLED", "false").lower()
+        os.getenv("APTIVI_GMAIL_ENABLED", "false").lower()
         == "true"
     ):
         try:

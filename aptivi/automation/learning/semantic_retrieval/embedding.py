@@ -52,7 +52,7 @@ class LocalEmbeddingEncoder:
         from fastembed import TextEmbedding
 
         model = os.getenv(
-            "APPLYPILOT_SCREENING_MODEL",
+            "APTIVI_SCREENING_MODEL",
             DEFAULT_EMBEDDING_MODEL,
         )
         self.key = f'fastembed:{version("fastembed")}:{model}:v1'

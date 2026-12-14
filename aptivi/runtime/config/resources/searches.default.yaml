@@ -1,5 +1,5 @@
 # Aptivi search configuration
-# Copy to ~/.applypilot/settings/searches.yaml and customize for your job search.
+# Copy to ~/.aptivi/settings/searches.yaml and customize for your job search.
 # The wizard (aptivi init) generates a basic version automatically.
 
 # Search queries -- each has a query string and priority tier.
@@ -103,7 +103,7 @@ discovery:
 workday_max_tier: 2
 workday_location_filter: true
 
-# Public ATS discovery (employer registries can be overridden in ~/.applypilot/settings/)
+# Public ATS discovery (employer registries can be overridden in ~/.aptivi/settings/)
 ats_sources: [greenhouse, lever, ashby]
 ats_max_tier: 3
 ats_require_location: true

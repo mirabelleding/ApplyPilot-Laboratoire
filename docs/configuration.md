@@ -60,24 +60,24 @@ LLM_PROVIDER=codex
 LLM_MODEL=MODEL
 
 # Browser automation backend
-APPLYPILOT_AGENT=codex
+APTIVI_AGENT=codex
 
 # Resume tailoring
-APPLYPILOT_TAILOR_RESUME=false
+APTIVI_TAILOR_RESUME=false
 ```
 | Variable | Description |
 |---|---|
 | `LLM_PROVIDER` | LLM provider: `gemini`, `openai`, `local`, or `codex` |
 | `LLM_MODEL` | Model used for LLM-powered preparation stages |
-| `APPLYPILOT_AGENT` | Application agent backend: `claude` or `codex` |
-| `APPLYPILOT_MODEL` | Model used for application execution |
-| `APPLYPILOT_TAILOR_RESUME` | Enable position-specific résumé tailoring. Defaults to `true`. |
-| `APPLYPILOT_GMAIL_ENABLED` | Enable recruitment mailbox integration. Defaults to `false`. |
-| `APPLYPILOT_SIMPLIFY_ENABLED` | Enable Simplify Copilot integration. Defaults to `false`. |
-| `APPLYPILOT_WINDOW_SIZE` | Chrome window dimensions in `width,height` format. Defaults to `1024,768`. |
-| `APPLYPILOT_VIEWPORT_SIZE` | Playwright viewport dimensions in `widthxheight` format. Defaults to `1280x900`. |
+| `APTIVI_AGENT` | Application agent backend: `claude` or `codex` |
+| `APTIVI_MODEL` | Model used for application execution |
+| `APTIVI_TAILOR_RESUME` | Enable position-specific résumé tailoring. Defaults to `true`. |
+| `APTIVI_GMAIL_ENABLED` | Enable recruitment mailbox integration. Defaults to `false`. |
+| `APTIVI_SIMPLIFY_ENABLED` | Enable Simplify Copilot integration. Defaults to `false`. |
+| `APTIVI_WINDOW_SIZE` | Chrome window dimensions in `width,height` format. Defaults to `1024,768`. |
+| `APTIVI_VIEWPORT_SIZE` | Playwright viewport dimensions in `widthxheight` format. Defaults to `1280x900`. |
 | `CHROME_PATH` | Override the browser executable path |
-| `APPLYPILOT_DIR` | Override the application data directory. Defaults to `~/.applypilot/`. |
+| `APTIVI_DIR` | Override the application data directory. Defaults to `~/.aptivi/`. |
 
 See [examples/.env.example](../examples/.env.example) for an example
 environment configuration.
@@ -86,13 +86,13 @@ environment configuration.
 
 ### Packaged Configuration
 - `runtime/config/resources/employers.yaml` - Workday employer registry
-- `runtime/config/resources/greenhouse.yaml`, `runtime/config/resources/lever.yaml`, `runtime/config/resources/ashby.yaml` - Public ATS employer registries; optional overrides in `~/.applypilot/settings/`
+- `runtime/config/resources/greenhouse.yaml`, `runtime/config/resources/lever.yaml`, `runtime/config/resources/ashby.yaml` - Public ATS employer registries; optional overrides in `~/.aptivi/settings/`
 - `runtime/config/resources/sites.yaml` - Direct career site configurations, blocked sites, base URLs, manual ATS domains
 - [`searches.default.yaml`](../aptivi/runtime/config/resources/searches.default.yaml) - Default search configuration, complete example and initialization template
 
 ### Employer Exclusions
 
-In `~/.applypilot/settings/searches.yaml`, configure hiring employers to skip:
+In `~/.aptivi/settings/searches.yaml`, configure hiring employers to skip:
 
 ```yaml
 exclude_employers:
@@ -116,9 +116,9 @@ on a live posting is held for review rather than submitting an application.
 ### Runtime Layout
 
 ```text
-~/.applypilot/
+~/.aptivi/
   settings/       # .env, profile.json, searches.yaml, resume files, ATS overrides
-  db/             # applypilot.db, telemetry.db, memory.db, database backups
+  db/             # aptivi.db, telemetry.db, memory.db, database backups
   learning/       # human-editable knowledge and generated Markdown views
   logs/
   reviews/
@@ -132,9 +132,5 @@ on a live posting is held for review rather than submitting an application.
 
 The settings and database directories are the canonical runtime locations.
 Generated document directories are created only as needed.
-Set `APPLYPILOT_DIR` to a separate data directory if using both Laboratoire
+Set `APTIVI_DIR` to a separate data directory if using both Laboratoire
 and upstream ApplyPilot.
-
-## Runtime compatibility
-
-The Aptivi-Laboratoire rebrand changes the Python namespace and CLI, but retains the existing `~/.applypilot/` runtime directory, `db/applypilot.db` filename, and `APPLYPILOT_*` environment variables. Existing configuration, applicant data, document paths, knowledge, and telemetry remain accessible without migration.

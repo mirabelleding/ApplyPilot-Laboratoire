@@ -16,7 +16,7 @@ def build_server(
     search = search or SemanticRetriever(
         config.APP_DIR,
         use_embeddings=os.getenv(
-            "APPLYPILOT_SCREENING_EMBEDDINGS",
+            "APTIVI_SCREENING_EMBEDDINGS",
             "auto",
         ).lower() != "lexical",
     )

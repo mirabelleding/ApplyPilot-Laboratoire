@@ -10,7 +10,7 @@ from aptivi.vacancies import storage as database
 
 def test_previously_manual_domain_is_acquired(monkeypatch, tmp_path):
     monkeypatch.setattr(config, "TAILOR_RESUME", False)
-    monkeypatch.setenv("APPLYPILOT_GMAIL_ENABLED", "false")
+    monkeypatch.setenv("APTIVI_GMAIL_ENABLED", "false")
     path = tmp_path / "jobs.db"
     conn = database.init_db(path)
     monkeypatch.setattr(scheduling, "get_connection", lambda: conn)

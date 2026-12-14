@@ -21,13 +21,13 @@ from aptivi.runtime.infrastructure.browser import (
 
 # User data directory — all user-specific files live here
 APP_DIR = Path(
-    os.environ.get("APPLYPILOT_DIR") or Path.home() / ".applypilot",
+    os.environ.get("APTIVI_DIR") or Path.home() / ".aptivi",
 )
 
 # Core runtime paths
 DB_DIR = APP_DIR / "db"
 SETTINGS_DIR = APP_DIR / "settings"
-DB_PATH = DB_DIR / "applypilot.db"
+DB_PATH = DB_DIR / "aptivi.db"
 TELEMETRY_DB_PATH = DB_DIR / "telemetry.db"
 PROFILE_PATH = SETTINGS_DIR / "profile.json"
 RESUME_PATH = SETTINGS_DIR / "resume.txt"
@@ -42,7 +42,7 @@ GMAIL_CREDENTIALS_PATH = GMAIL_DIR / "credentials.json"
 GMAIL_TOKEN_PATH = GMAIL_DIR / "token.json"
 
 def load_env():
-    """Load environment variables from ~/.applypilot/settings/.env if it exists."""
+    """Load environment variables from ~/.aptivi/settings/.env if it exists."""
     from dotenv import load_dotenv
 
     if ENV_PATH.exists():
@@ -55,26 +55,26 @@ load_env()
 
 _tailor_resume = (
     os
-    .getenv("APPLYPILOT_TAILOR_RESUME", "true")
+    .getenv("APTIVI_TAILOR_RESUME", "true")
     .strip()
     .lower()
 )
 
 if _tailor_resume not in {"true", "false"}:
-    raise ValueError("APPLYPILOT_TAILOR_RESUME must be true or false")
+    raise ValueError("APTIVI_TAILOR_RESUME must be true or false")
 
 TAILOR_RESUME = _tailor_resume == "true"
 
 _simplify_enabled = (
     os
-    .getenv("APPLYPILOT_SIMPLIFY_ENABLED", "false")
+    .getenv("APTIVI_SIMPLIFY_ENABLED", "false")
     .strip()
     .lower()
 )
 
 if _simplify_enabled not in {"true", "false"}:
     raise ValueError(
-        "APPLYPILOT_SIMPLIFY_ENABLED must be true or false",
+        "APTIVI_SIMPLIFY_ENABLED must be true or false",
     )
 
 SIMPLIFY_ENABLED = _simplify_enabled == "true"
@@ -105,10 +105,10 @@ DEFAULTS = {
     "max_tailor_attempts": 5,
     "poll_interval": 60,
     "window_size": _size_setting(
-        "APPLYPILOT_WINDOW_SIZE", "1024,768", ",",
+        "APTIVI_WINDOW_SIZE", "1024,768", ",",
     ),
     "viewport": _size_setting(
-        "APPLYPILOT_VIEWPORT_SIZE", "1280x900", "x",
+        "APTIVI_VIEWPORT_SIZE", "1280x900", "x",
     ),
     "apply_timeout": 600,
     "inactivity_timeout": 120,
@@ -148,14 +148,14 @@ def get_llm_provider() -> str:
 def get_agent_backend_name() -> str:
     """Return the configured auto-apply agent backend.
 
-    The backend can be pinned via APPLYPILOT_AGENT. If unset, Claude is
+    The backend can be pinned via APTIVI_AGENT. If unset, Claude is
     preferred when available; otherwise Codex is used when installed.
     """
     load_env()
 
     configured = (
         os.environ
-        .get("APPLYPILOT_AGENT", "")
+        .get("APTIVI_AGENT", "")
         .strip()
         .lower()
     )

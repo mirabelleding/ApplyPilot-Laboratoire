@@ -129,7 +129,7 @@ def apply(
         model=model,
     )
 
-    os.environ["APPLYPILOT_AGENT"] = backend.name
+    os.environ["APTIVI_AGENT"] = backend.name
 
     # Check 1: Tier 3 required (agent CLI + Chrome)
     check_tier(3, "auto-apply")

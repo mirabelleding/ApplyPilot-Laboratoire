@@ -58,7 +58,7 @@ def build_gmail_override_args(mail_context: str = "") -> list[str]:
         '"aptivi.automation.integrations.gmail_mcp"]',
         "-c",
         (
-            "mcp_servers.gmail.env.APPLYPILOT_DIR="
+            "mcp_servers.gmail.env.APTIVI_DIR="
             f"{json.dumps(str(config.APP_DIR.resolve()))}"
         ),
         "-c",
@@ -68,7 +68,7 @@ def build_gmail_override_args(mail_context: str = "") -> list[str]:
         "-c",
         'mcp_servers.gmail.tools.check_recruitment_email.approval_mode="approve"',
         "-c",
-        f"mcp_servers.gmail.env.APPLYPILOT_MAIL_CONTEXT={json.dumps(mail_context)}",
+        f"mcp_servers.gmail.env.APTIVI_MAIL_CONTEXT={json.dumps(mail_context)}",
     ]
 
 
@@ -79,7 +79,7 @@ def build_screening_mcp_config() -> dict:
             "-m",
             "aptivi.automation.integrations.screening_mcp",
         ],
-        "env": {"APPLYPILOT_DIR": str(config.APP_DIR.resolve())},
+        "env": {"APTIVI_DIR": str(config.APP_DIR.resolve())},
     }
 
 
@@ -92,7 +92,7 @@ def build_screening_override_args() -> list[str]:
         "-c",
         f'mcp_servers.screening.args={json.dumps(server["args"])}',
         "-c",
-        f'mcp_servers.screening.env.APPLYPILOT_DIR={json.dumps(server["env"]["APPLYPILOT_DIR"])}',
+        f'mcp_servers.screening.env.APTIVI_DIR={json.dumps(server["env"]["APTIVI_DIR"])}',
         "-c",
         'mcp_servers.screening.tools.search_screening_answers.approval_mode="approve"',
     ]
@@ -120,7 +120,7 @@ def _make_mcp_config(cdp_port: int, mail_context: str = "") -> dict:
         mcp_config["mcpServers"]["playwright"]["args"].append("--caps=vision")
 
     if (
-        os.getenv("APPLYPILOT_GMAIL_ENABLED", "false").lower()
+        os.getenv("APTIVI_GMAIL_ENABLED", "false").lower()
         == "true"
     ):
         mcp_config["mcpServers"]["gmail"] = {
@@ -130,8 +130,8 @@ def _make_mcp_config(cdp_port: int, mail_context: str = "") -> dict:
                 "aptivi.automation.integrations.gmail_mcp",
             ],
             "env": {
-                "APPLYPILOT_DIR": str(config.APP_DIR.resolve()),
-                "APPLYPILOT_MAIL_CONTEXT": mail_context,
+                "APTIVI_DIR": str(config.APP_DIR.resolve()),
+                "APTIVI_MAIL_CONTEXT": mail_context,
             },
         }
 
@@ -150,7 +150,7 @@ def _make_codex_overrides(
         args.extend(build_simplify_override_args(cdp_port))
 
     if (
-        os.getenv("APPLYPILOT_GMAIL_ENABLED", "false").lower()
+        os.getenv("APTIVI_GMAIL_ENABLED", "false").lower()
         == "true"
     ):
         args.extend(build_gmail_override_args(mail_context))

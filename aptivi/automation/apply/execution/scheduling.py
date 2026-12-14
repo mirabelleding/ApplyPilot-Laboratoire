@@ -43,7 +43,7 @@ def acquire_job(
         register_employer_guard(
             conn,
             enabled=(
-                os.getenv("APPLYPILOT_GMAIL_ENABLED", "false").lower()
+                os.getenv("APTIVI_GMAIL_ENABLED", "false").lower()
                 == "true"
             ),
         )

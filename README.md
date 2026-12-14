@@ -202,7 +202,7 @@ See See [Persistent Knowledge and Agent Learning](docs/persistent-knowledge.md).
 
 ## Execution Telemetry
 
-Execution measurements are persisted independently of vacancy and application state in `~/.applypilot/db/telemetry.db`.
+Execution measurements are persisted independently of vacancy and application state in `~/.aptivi/db/telemetry.db`.
 
 | Measurement | Purpose |
 |---|---|

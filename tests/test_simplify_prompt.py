@@ -21,29 +21,31 @@ def test_simplify_configuration(
     value,
     expected,
 ):
-    monkeypatch.setenv("APPLYPILOT_DIR", str(tmp_path))
-    monkeypatch.delenv("APPLYPILOT_SIMPLIFY_ENABLED", raising=False)
-    monkeypatch.setenv("APPLYPILOT_TAILOR_RESUME", "true")
+    monkeypatch.setenv("APTIVI_DIR", str(tmp_path))
+    monkeypatch.delenv("APTIVI_SIMPLIFY_ENABLED", raising=False)
+    monkeypatch.setenv("APTIVI_TAILOR_RESUME", "true")
     monkeypatch.setattr(
         dotenv, "load_dotenv",
         lambda *args, **kwargs: None,
     )
 
     if value is not None:
-        monkeypatch.setenv("APPLYPILOT_SIMPLIFY_ENABLED", value)
+        monkeypatch.setenv("APTIVI_SIMPLIFY_ENABLED", value)
 
     spec = importlib.util.spec_from_file_location(
         "config_test", config.__file__,
     )
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
+    assert module.APP_DIR == tmp_path
+    assert module.DB_PATH == tmp_path / "db/aptivi.db"
     assert module.SIMPLIFY_ENABLED is expected
 
 
 def test_simplify_invalid_configuration(monkeypatch, tmp_path):
-    monkeypatch.setenv("APPLYPILOT_DIR", str(tmp_path))
-    monkeypatch.setenv("APPLYPILOT_SIMPLIFY_ENABLED", "yes")
-    monkeypatch.setenv("APPLYPILOT_TAILOR_RESUME", "true")
+    monkeypatch.setenv("APTIVI_DIR", str(tmp_path))
+    monkeypatch.setenv("APTIVI_SIMPLIFY_ENABLED", "yes")
+    monkeypatch.setenv("APTIVI_TAILOR_RESUME", "true")
     monkeypatch.setattr(
         dotenv, "load_dotenv",
         lambda *args, **kwargs: None,
@@ -55,18 +57,18 @@ def test_simplify_invalid_configuration(monkeypatch, tmp_path):
 
     with pytest.raises(
         ValueError,
-        match="APPLYPILOT_SIMPLIFY_ENABLED must be true or false",
+        match="APTIVI_SIMPLIFY_ENABLED must be true or false",
     ):
         spec.loader.exec_module(module)
 
 
 def test_simplify_configuration_from_dotenv(monkeypatch, tmp_path):
-    monkeypatch.setenv("APPLYPILOT_DIR", str(tmp_path))
-    monkeypatch.delenv("APPLYPILOT_SIMPLIFY_ENABLED", raising=False)
-    monkeypatch.setenv("APPLYPILOT_TAILOR_RESUME", "true")
+    monkeypatch.setenv("APTIVI_DIR", str(tmp_path))
+    monkeypatch.delenv("APTIVI_SIMPLIFY_ENABLED", raising=False)
+    monkeypatch.setenv("APTIVI_TAILOR_RESUME", "true")
     (tmp_path / "settings").mkdir(parents=True, exist_ok=True)
     (tmp_path / "settings" / ".env").write_text(
-        "APPLYPILOT_SIMPLIFY_ENABLED=true\n",
+        "APTIVI_SIMPLIFY_ENABLED=true\n",
         encoding="utf-8",
     )
     spec = importlib.util.spec_from_file_location(

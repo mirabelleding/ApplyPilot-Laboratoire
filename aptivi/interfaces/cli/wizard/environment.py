@@ -15,7 +15,7 @@ console = Console()
 
 
 def _set_env_var(key: str, value: str) -> None:
-    """Create or update a key in ~/.applypilot/settings/.env."""
+    """Create or update a key in ~/.aptivi/settings/.env."""
     lines: list[str] = []
 
     if ENV_PATH.exists():
@@ -128,7 +128,7 @@ def _setup_ai_features() -> None:
     )
 
     env_lines.append(
-        f"APPLYPILOT_TAILOR_RESUME={str(tailor_resume).lower()}"
+        f"APTIVI_TAILOR_RESUME={str(tailor_resume).lower()}"
     )
 
     for line in env_lines:
@@ -175,7 +175,7 @@ def _setup_auto_apply() -> None:
         agent_choices = ["claude", "codex"]
 
     default_agent = (
-        os.environ.get("APPLYPILOT_AGENT")
+        os.environ.get("APTIVI_AGENT")
         or ((
             "claude"
             if "claude" in agent_choices
@@ -194,14 +194,14 @@ def _setup_auto_apply() -> None:
         choices=agent_choices,
         default=default_agent,
     )
-    _set_env_var("APPLYPILOT_AGENT", agent)
+    _set_env_var("APTIVI_AGENT", agent)
 
     model = Prompt.ask(
         "Application agent model (blank for backend default)",
-        default=os.environ.get("APPLYPILOT_MODEL", ""),
+        default=os.environ.get("APTIVI_MODEL", ""),
     )
 
-    _set_env_var("APPLYPILOT_MODEL", model)
+    _set_env_var("APTIVI_MODEL", model)
 
     if agent == "codex":
         ok, detail = _check_codex_login()

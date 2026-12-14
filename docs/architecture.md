@@ -7,8 +7,8 @@ and deterministic computational methods.
 
 The distribution is `aptivi-laboratoire`, with the Python namespace
 `aptivi`. The console entry point is `aptivi`.
-Runtime data is stored under `~/.applypilot/` by default, or under the directory
-specified by `APPLYPILOT_DIR`.
+Runtime data is stored under `~/.aptivi/` by default, or under the directory
+specified by `APTIVI_DIR`.
 
 ## Package Organization
 
@@ -213,7 +213,7 @@ execution, and diagnostic artefacts.
 | Location | Responsibility |
 |---|---|
 | `settings/` | Applicant profile, search configuration, provider settings, and runtime inputs |
-| `db/applypilot.db` | Vacancy records, application state, and discovery-related persistence |
+| `db/aptivi.db` | Vacancy records, application state, and discovery-related persistence |
 | `db/memory.db` | Operational reflections, lessons, account observations, issues, and the rebuildable answer index |
 | `db/telemetry.db` | Run and attempt measurements, agent usage, and source provenance |
 | `learning/` | Human-maintained knowledge and narrative answers; generated operational views |

@@ -27,7 +27,7 @@ not measured improvements in application success or token consumption.
 
 ## Corpus Representation
 
-The authoritative corpus is `~/.applypilot/learning/EXPERIENCE_ANSWERS.md`.
+The authoritative corpus is `~/.aptivi/learning/EXPERIENCE_ANSWERS.md`.
 It is human-editable and independent of `KNOWLEDGE.md`, which contains factual
 knowledge and preferences. See [Persistent Knowledge](persistent-knowledge.md)
 for knowledge authority and human-controlled resolution.
@@ -209,7 +209,7 @@ have a failure reason.
 
 ## Persistent Vector Indexing
 
-The `screening_answers` table in `~/.applypilot/db/memory.db` is a rebuildable
+The `screening_answers` table in `~/.aptivi/db/memory.db` is a rebuildable
 cache, not the source of truth. The schema stores:
 
 | Column | Purpose |
@@ -296,16 +296,16 @@ Install the optional dependency using `uv sync --all-extras`, or include
 `--extra screening` with the extras required by your setup. For a pip installation,
 include the `screening` extra alongside other selected extras. See the root
 [README](../README.md) for installation instructions. The model cache is
-`~/.applypilot/screening-models/` (relative to the configured application root).
+`~/.aptivi/screening-models/` (relative to the configured application root).
 
-In `~/.applypilot/settings/.env`:
+In `~/.aptivi/settings/.env`:
 
 ```dotenv
-APPLYPILOT_SCREENING_MODEL=BAAI/bge-small-en-v1.5
-APPLYPILOT_SCREENING_EMBEDDINGS=auto
+APTIVI_SCREENING_MODEL=BAAI/bge-small-en-v1.5
+APTIVI_SCREENING_EMBEDDINGS=auto
 ```
 
-Set `APPLYPILOT_SCREENING_EMBEDDINGS=lexical` to disable neural inference for
+Set `APTIVI_SCREENING_EMBEDDINGS=lexical` to disable neural inference for
 the screening MCP server. Direct Python callers can set `use_embeddings=False`.
 The model may be replaced with another supported FastEmbed text encoder; the
 dimension and cache storage follow that model.

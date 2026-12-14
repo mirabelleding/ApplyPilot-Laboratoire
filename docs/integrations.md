@@ -22,7 +22,7 @@ to isolate automated account registration from personal correspondence.
 6. Download the OAuth client credentials and save them to:
 
    ```
-   ~/.applypilot/gmail/credentials.json
+   ~/.aptivi/gmail/credentials.json
    ```
 
 Refer to the [official Gmail API quickstart](https://developers.google.com/workspace/gmail/api/quickstart/python)
@@ -55,12 +55,12 @@ python -m aptivi.automation.integrations.gmail
 
 Authorize the dedicated Gmail account in the browser.
 The resulting OAuth token is stored locally at
-`~/.applypilot/gmail/token.json`.
+`~/.aptivi/gmail/token.json`.
 
 Enable the integration in `.env`:
 
 ```bash
-APPLYPILOT_GMAIL_ENABLED=true
+APTIVI_GMAIL_ENABLED=true
 ```
 
 > **Note:** OAuth refresh tokens issued while the Google Cloud
@@ -121,7 +121,7 @@ profile used by Aptivi.
 Enable the integration in `.env`:
 
 ```dotenv
-APPLYPILOT_SIMPLIFY_ENABLED=true
+APTIVI_SIMPLIFY_ENABLED=true
 ```
 
 When disabled, Aptivi uses native agent-driven form completion

@@ -5,13 +5,13 @@ execution sessions. The knowledge subsystem separates human-confirmed facts,
 human-authored narrative answers, agent-derived observations, and unresolved
 issues according to their respective authority and intended use.
 
-All workers share `~/.applypilot/db/memory.db` (relative to the configured runtime
+All workers share `~/.aptivi/db/memory.db` (relative to the configured runtime
 root). Persistent learning refers to the acquisition and reuse of external
 knowledge; it does not involve model training, fine-tuning, or parameter updates.
 
 ## Knowledge Architecture
 
-Human-maintained sources and generated views reside in `~/.applypilot/learning/`.
+Human-maintained sources and generated views reside in `~/.aptivi/learning/`.
 
 | Artefact | Authority and responsibility |
 |---|---|

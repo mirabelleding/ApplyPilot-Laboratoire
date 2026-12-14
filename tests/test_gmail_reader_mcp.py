@@ -44,7 +44,7 @@ def test_decode_multipart_message():
 
 
 def test_read_email(monkeypatch):
-    monkeypatch.delenv("APPLYPILOT_MAIL_CONTEXT", raising=False)
+    monkeypatch.delenv("APTIVI_MAIL_CONTEXT", raising=False)
     service = Mock()
     messages = service.users.return_value.messages.return_value
     messages.get.return_value.execute.return_value = {
@@ -64,7 +64,7 @@ def test_read_email(monkeypatch):
 
 
 def test_search_emails(monkeypatch):
-    monkeypatch.delenv("APPLYPILOT_MAIL_CONTEXT", raising=False)
+    monkeypatch.delenv("APTIVI_MAIL_CONTEXT", raising=False)
     service = Mock()
     messages = service.users.return_value.messages.return_value
     messages.list.return_value.execute.return_value = {
@@ -92,7 +92,7 @@ def test_search_emails(monkeypatch):
 
 
 def test_application_context_rejected(monkeypatch):
-    monkeypatch.setenv("APPLYPILOT_MAIL_CONTEXT", "{}")
+    monkeypatch.setenv("APTIVI_MAIL_CONTEXT", "{}")
     with pytest.raises(
         RuntimeError,
         match="not an application-agent tool",
@@ -105,7 +105,7 @@ def test_correspondence_mode_rejects_application_context(
     monkeypatch,
     context,
 ):
-    monkeypatch.setenv("APPLYPILOT_MAIL_CONTEXT", context)
+    monkeypatch.setenv("APTIVI_MAIL_CONTEXT", context)
 
     with pytest.raises(
         RuntimeError,
@@ -153,7 +153,7 @@ def test_mode_specific_tool_registration(
     correspondence,
     expected,
 ):
-    monkeypatch.delenv("APPLYPILOT_MAIL_CONTEXT", raising=False)
+    monkeypatch.delenv("APTIVI_MAIL_CONTEXT", raising=False)
     server = Mock()
     monkeypatch.setattr(reader, "MCPServer", lambda _: server)
     assert (
@@ -168,7 +168,7 @@ def test_mode_specific_tool_registration(
 
 
 def test_default_mode_with_empty_application_context(monkeypatch):
-    monkeypatch.setenv("APPLYPILOT_MAIL_CONTEXT", "")
+    monkeypatch.setenv("APTIVI_MAIL_CONTEXT", "")
     server = Mock()
     monkeypatch.setattr(reader, "MCPServer", lambda _: server)
     reader.main([])

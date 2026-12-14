@@ -170,17 +170,17 @@ def test_mcp_config_for_both_backends(monkeypatch, tmp_path):
     from aptivi.runtime import config
     monkeypatch.setattr(config, 'APP_DIR', tmp_path)
     monkeypatch.setattr(config, 'SIMPLIFY_ENABLED', False)
-    monkeypatch.setenv('APPLYPILOT_GMAIL_ENABLED', 'false')
+    monkeypatch.setenv('APTIVI_GMAIL_ENABLED', 'false')
     server = _make_mcp_config(9222)['mcpServers']['screening']
     assert server['args'] == [
         '-m',
         'aptivi.automation.integrations.screening_mcp',
     ]
-    assert server['env']['APPLYPILOT_DIR'] == str(tmp_path)
+    assert server['env']['APTIVI_DIR'] == str(tmp_path)
     args = _make_codex_overrides(9222)
     assert any('mcp_servers.screening.args=' in arg for arg in args)
     assert any(
-        'mcp_servers.screening.env.APPLYPILOT_DIR=' in arg
+        'mcp_servers.screening.env.APTIVI_DIR=' in arg
         for arg in args
     )
 

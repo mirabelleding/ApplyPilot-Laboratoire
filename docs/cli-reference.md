@@ -102,7 +102,7 @@ aptivi apply \
 
 Without `--limit`, application attempts are unlimited. Batch execution terminates when the application queue is exhausted; `--continuous` polls for newly available jobs.
 
-Terminal logging is disabled by default. Detailed execution logs remain available under `~/.applypilot/logs/`.
+Terminal logging is disabled by default. Detailed execution logs remain available under `~/.aptivi/logs/`.
 Diagnostic exports, logs and review screenshots may contain personal data.
 See [Security and Privacy](SECURITY.md) before sharing these artefacts.
 

@@ -62,7 +62,7 @@ def check_recruitment_email() -> dict:
 
     try:
         context = json.loads(
-            os.environ.get("APPLYPILOT_MAIL_CONTEXT", ""),
+            os.environ.get("APTIVI_MAIL_CONTEXT", ""),
         )
         scope, started_at = context["scope"], float(context["started_at"])
 
@@ -150,7 +150,7 @@ def check_test_email() -> dict:
 
 
 def _require_correspondence_context() -> None:
-    if "APPLYPILOT_MAIL_CONTEXT" in os.environ:
+    if "APTIVI_MAIL_CONTEXT" in os.environ:
         raise RuntimeError(
             "The correspondence reader is not an application-agent tool.",
         )

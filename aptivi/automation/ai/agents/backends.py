@@ -29,7 +29,7 @@ def get_agent_backend(
         backend = configured_backend
 
     if model is None and backend == configured_backend:
-        model = os.environ.get("APPLYPILOT_MODEL")
+        model = os.environ.get("APTIVI_MODEL")
 
     if backend == "codex":
         binary = shutil.which("codex") or "codex"

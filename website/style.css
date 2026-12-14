@@ -391,6 +391,48 @@ article pre code.hljs {
   background: transparent;
 }
 
+/* Code block clipboard controls */
+
+.code-block {
+  position: relative;
+  margin: 1em 0;
+}
+
+.code-block > pre {
+  margin: 0;
+  padding-top: 40px;
+}
+
+.copy-button {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border-radius: 4px;
+  color: var(--muted);
+  background: var(--code);
+  transition: color 120ms ease,
+              background 120ms ease;
+}
+
+.copy-button svg {
+  width: 18px;
+  height: 18px;
+}
+
+.copy-button:hover {
+  color: var(--text);
+  background: var(--selected);
+}
+
+.copy-button.copied {
+  color: var(--accent);
+}
+
 article table {
   display: block;
   max-width: 100%;

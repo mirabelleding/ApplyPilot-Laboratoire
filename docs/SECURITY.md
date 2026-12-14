@@ -8,7 +8,7 @@ profile and separate recruitment mailbox are strongly recommended.
 
 ## Local data and permissions
 
-The default data directory is `~/.applypilot/`. If `APPLYPILOT_DIR` is set, use a
+The default data directory is `~/.aptivi/`. If `APTIVI_DIR` is set, use a
 **dedicated, private application directory**, not a shared directory, a home
 folder or a repository root. On POSIX systems, application-managed directories
 created or initialized by the application are restricted to mode `0700`.

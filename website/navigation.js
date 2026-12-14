@@ -134,6 +134,72 @@ function renderDiagrams() {
   });
 }
 
+const copyIcon = `
+  <svg viewBox="0 0 24 24" fill="none"
+    stroke="currentColor" stroke-width="1.8"
+    stroke-linecap="round" stroke-linejoin="round"
+    aria-hidden="true">
+    <rect x="8" y="3" width="13" height="13" rx="2"/>
+    <path d="M16 16v3a2 2 0 0 1-2 2H5
+      a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2h3"/>
+  </svg>`;
+
+const checkIcon = `
+  <svg viewBox="0 0 24 24" fill="none"
+    stroke="currentColor" stroke-width="1.8"
+    stroke-linecap="round" stroke-linejoin="round"
+    aria-hidden="true">
+    <path d="m5 12 4 4L19 6"/>
+  </svg>`;
+
+function addCopyButtons() {
+  const blocks = document.querySelectorAll(
+    'article pre > code:not(.language-mermaid)'
+  );
+
+  for (const code of blocks) {
+    const pre = code.parentElement;
+    const wrapper = document.createElement('div');
+    const button = document.createElement('button');
+    let timer;
+
+    wrapper.className = 'code-block';
+    button.className = 'copy-button';
+    button.type = 'button';
+
+    function updateButton(icon, label) {
+      button.innerHTML = icon;
+      button.title = label;
+      button.setAttribute('aria-label', label);
+    }
+
+    updateButton(copyIcon, 'Copy code');
+
+    button.addEventListener('click', async () => {
+      clearTimeout(timer);
+
+      try {
+        await navigator.clipboard.writeText(code.textContent);
+        updateButton(checkIcon, 'Copied!');
+        button.classList.add('copied');
+      } catch {
+        updateButton(copyIcon, 'Copy failed — select code manually');
+        button.classList.remove('copied');
+      }
+
+      timer = setTimeout(() => {
+        updateButton(copyIcon, 'Copy code');
+        button.classList.remove('copied');
+      }, 2000);
+    });
+
+    pre.before(wrapper);
+    wrapper.append(pre, button);
+  }
+}
+
+addCopyButtons();
+
 function enhance() {
   if (window.katex) {
     for (const element of document.querySelectorAll('article .math')) {
