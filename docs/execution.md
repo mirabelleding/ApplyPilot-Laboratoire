@@ -166,7 +166,7 @@ rather than the complete account registry. Account hints are scoped to
 the identified authentication realm, employer, and configured portal
 identity, reducing unnecessary prompt context.
 
-See [Shared Agent Learning](agent-learning.md) for implementation
+See [Shared Agent Learning](persistent-knowledge.md) for implementation
 details and knowledge resolution behaviour.
 
 ## Execution Telemetry

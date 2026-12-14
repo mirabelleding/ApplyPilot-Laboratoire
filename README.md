@@ -1,10 +1,4 @@
-> **⚠️ ApplyPilot** is the original open-source project, created by
-> [Pickle-Pixel](https://github.com/Pickle-Pixel) and first published
-> on GitHub on **February 17, 2026**. Neither ApplyPilot-Laboratoire nor the original
-> project is affiliated with applypilot.app, useapplypilot.com, or
-> any other commercial product using the "ApplyPilot" name.
-
-# ApplyPilot-Laboratoire
+# Aptivi-Laboratoire
 
 [![Python](https://img.shields.io/badge/Python-3.11%2B-blue?style=flat-square)](https://www.python.org/downloads/)
 &nbsp;
@@ -15,8 +9,6 @@
 [![Tests](https://img.shields.io/github/actions/workflow/status/mirabelleding/ApplyPilot-Laboratoire/tests.yml?branch=main&style=flat-square&label=Tests)](https://github.com/mirabelleding/ApplyPilot-Laboratoire/actions/workflows/tests.yml)
 
 An agentic automation framework integrating machine learning, semantic retrieval, and deterministic execution, with an emphasis on reliability, adaptability, and computational efficiency.
-
-Developed and independently maintained by MI77-LAB, building upon the original [ApplyPilot](https://github.com/Pickle-Pixel/ApplyPilot) project to provide modular, AI-assisted job application workflows.
 
 ## About the Laboratoire ☕️
 
@@ -51,13 +43,13 @@ Preparation providers and application agents are configured independently. Suppo
 Install directly from GitHub:
 
 ```bash
-pip install "applypilot-laboratoire @ git+https://github.com/mirabelleding/ApplyPilot-Laboratoire.git"
+pip install "aptivi-laboratoire @ git+https://github.com/mirabelleding/Aptivi-Laboratoire.git"
 ```
 
 Optional integrations and local neural screening:
 
 ```bash
-pip install "applypilot-laboratoire[gmail,simplify,screening] @ git+https://github.com/mirabelleding/ApplyPilot-Laboratoire.git"
+pip install "aptivi-laboratoire[gmail,simplify,screening] @ git+https://github.com/mirabelleding/Aptivi-Laboratoire.git"
 ```
 
 The `screening` extra enables local neural embeddings. Without it, the screening index can fall back to lexical retrieval.
@@ -286,10 +278,10 @@ The selection of computational methods should be informed by the nature of the p
 
 ## Attribution and License
 
-ApplyPilot-Laboratoire is developed and maintained by MI77-LAB, building upon the [ApplyPilot](https://github.com/Pickle-Pixel/ApplyPilot) project by [Pickle-Pixel](https://github.com/Pickle-Pixel).
+Derived from [ApplyPilot](https://github.com/Pickle-Pixel/ApplyPilot) and maintained under MI77-LAB, with upstream attribution and Git history preserved.
 
-The contributions of the original author and upstream contributors are acknowledged, with the original Git history and licensing terms retained.
+Licensed under the [GNU Affero General Public License v3.0](LICENSE).
 
 ---
 
-[AGPL-3.0 License](LICENSE) © MI77-LAB and upstream contributors
+AGPL-3.0 License © MI77-LAB

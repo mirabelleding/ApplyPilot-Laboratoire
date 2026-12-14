@@ -1,60 +1,96 @@
-# Laboratoire Development
-Selected changes introduced by ApplyPilot-Laboratoire.
+# Changelog
+
+Notable changes to Aptivi-Laboratoire.
 Git history provides the detailed development record.
 
-## [0.4.0] — Unreleased
+## [0.1.0] — Unreleased
 
-### Added
+Initial development series under the Aptivi-Laboratoire identity,
+consolidating the architectural and computational developments
+introduced throughout the Laboratoire's development.
 
-- Introduced suspend-aware absolute, inactivity and MCP invocation deadlines;
-  bounded subprocess output waits and recorded timestamped tool lifecycle events.
-- Documented macOS idle sleep and the `caffeinate` operational workaround.
-- Introduced run-scoped persistent diagnostics and early worker logs; prevented
-  concurrent application runners within the same runtime directory.
+### Architecture
 
-- Introduced a human-authored narrative screening answer bank and retrieval-augmented screening with verbatim answer reuse rather than generative synthesis.
-- Integrated local BGE semantic embeddings through FastEmbed/ONNX Runtime, persistent SQLite vector caching, exact cosine similarity ranking and lexical fallback, exposed through a read-only screening MCP tool for Claude and Codex.
-- Introduced employer exclusions across discovery and canonical work queues, with reversible preferences and explicit employer identity.
-
-- Introduced Codex support for preparation and browser-driven application execution.
-- Expanded public ATS discovery with posting freshness tracking, geographic filtering and canonical vacancy deduplication.
-- Introduced persistent agent learning, grouped knowledge resolution and scoped recruitment account hints.
-- Integrated optional Simplify Copilot and read-only recruitment mailbox services.
-- Introduced persistent execution telemetry, normalized token usage and quota exhaustion handling.
+- Restructured the package into cohesive automation, interface, and runtime subsystems.
+- Separated vacancy acquisition, application preparation, and browser-driven execution.
+- Decomposed application orchestration, worker coordination, session supervision, and backend-specific event processing.
+- Replaced global execution state with run-scoped instances.
+- Consolidated shared networking, subprocess management, and LLM response parsing infrastructure.
 - Introduced strict nested Pydantic configuration validation.
-- Added configurable browser dimensions and the `pilot` CLI alias.
+
+### Vacancy Intelligence
+
+- Expanded public ATS discovery, geographic filtering, and posting freshness tracking.
+- Introduced canonical vacancy identification and deduplication.
+- Introduced employer-level exclusions and reversible preferences.
+- Implemented bidirectional job-fit evaluation, separating suitability from desirability through configurable weighted aggregation.
+
+### Persistent Knowledge and Semantic Retrieval
+
+- Introduced persistent agent reflection, operational memory, and human-controlled knowledge resolution.
+- Established separate authoritative sources for applicant facts and human-authored narrative answers.
+- Implemented retrieval-augmented screening with verbatim answer reuse.
+- Integrated local pretrained BGE embeddings through FastEmbed and ONNX Runtime.
+- Implemented persistent SQLite vector caching, exact cosine similarity ranking, and lexical fallback.
+- Exposed screening retrieval through a read-only MCP interface.
+- Replaced LLM-driven knowledge consolidation with human-controlled grouping and explicit issue resolution.
+
+### Execution and Reliability
+
+- Integrated Codex alongside Claude Code for application execution.
+- Extended preparation provider configuration independently of execution agents.
+- Introduced transactional vacancy acquisition, concurrent workers, and ATS-level concurrency constraints.
+- Introduced reason-based outcome classification and quota exhaustion handling.
+- Implemented suspend-aware execution deadlines, inactivity constraints, and MCP invocation timeouts.
+- Introduced runtime-directory locking to prevent concurrent independent application runs.
+- Improved subprocess cancellation, resource cleanup, and execution diagnostics.
+
+### Integrations
+
+- Integrated optional Simplify Copilot autofill.
+- Delegated autofill detection and activation to deterministic Playwright operations.
+- Introduced scoped, read-only recruitment mailbox integration.
+- Preserved explicit authorization and human-verification boundaries.
+
+### Telemetry and Evaluation
+
+- Introduced persistent execution telemetry in a dedicated SQLite database.
+- Normalized token usage measurements across execution backends.
+- Recorded cached and uncached input tokens, output tokens, execution duration, and application outcomes.
+- Introduced Git revision-aware execution provenance and local checkout dirty-state detection.
+- Introduced run-scoped diagnostics and timestamped tool lifecycle events.
+- Documented empirical evaluation methodology and execution performance analysis.
+
+### Configuration and Developer Tooling
+
+- Reorganized runtime configuration, persistent databases, and generated application artifacts.
+- Introduced configurable browser dimensions.
+- Added the `pilot` CLI alias.
 - Enabled automated cross-version testing on Python 3.11–3.13.
-- Introduced Git source provenance for installed distributions and local checkout dirty-state detection.
-- Encapsulated agent process management and cancellation logic in a run-scoped control object.
-- Enhanced sensitive artefact handling, credential redaction and security documentation.
-
-### Changed
-
-- Replaced LLM-driven knowledge consolidation and issue grouping with human-controlled grouping, direct narrative answer persistence, targeted factual clarifications and explicit issue closure.
-- Documented the limitations of LLM-generated résumé quality and the design rationale for retrieval-augmented screening.
-- Organized runtime settings and SQLite databases into dedicated directories.
-- Created generated resume and cover letter directories only when their respective stages need them.
-
-- Restructured the package into cohesive functional subsystems, grouping automation, interfaces and runtime infrastructure.
-- Decomposed application orchestration, worker coordination, session supervision and backend-specific event processing.
-- Replaced global dashboard and browser process state with run-scoped instances.
-- Separated vacancy scoring from application document preparation.
-- Consolidated shared networking, process management and LLM response parsing infrastructure.
-- Reorganized configuration schemas, loaders and packaged YAML resources while preserving runtime configuration paths.
-- Renamed the distribution to `applypilot-laboratoire` and the import namespace to `applypilot_lab`; retained the `applypilot` and `pilot` console commands.
 - Resolved version information from installed package metadata.
-- Reorganized the README, example configurations and development documentation.
+- Enhanced sensitive artifact handling and credential redaction.
 
-### Removed
+### Documentation
 
-- Removed inherited manual ATS domain detection while preserving historical application records.
-- Removed obsolete CI and PyPI publication workflows.
+- Expanded architectural, computational, operational, and security documentation.
+- Documented dense semantic retrieval, persistent knowledge, and execution constraints.
+- Introduced a static documentation website generated directly from repository Markdown.
+- Implemented hierarchical navigation, full-text search, section permalinks, mathematical notation, Mermaid diagrams, and light and dark themes.
+- Introduced automated GitHub Pages deployment and local website preview.
+
+### Project Identity
+
+- Renamed the project and distribution to Aptivi-Laboratoire.
+- Established a new release version sequence.
+- Updated project metadata, repository references, and documentation branding.
+- Preserved upstream attribution, Git history, and AGPL-3.0 licensing.
 
 
-# Upstream release history
+# Historical Release Notes — ApplyPilot
 
-Release notes from the original ApplyPilot project,
-retained for historical reference and provenance.
+Upstream baseline: [ApplyPilot @ `4a8d521`](https://github.com/Pickle-Pixel/ApplyPilot/commit/4a8d521f67f5139811c0a910ef37410f8e6d836a) (2026-03-08).
+
+The following release notes are retained for historical reference.
 
 ## [0.2.0] - 2026-02-17
 

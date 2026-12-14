@@ -116,7 +116,7 @@ applypilot --agent-resolve          # Resolve applicant knowledge gaps interacti
 
 The pipeline status includes the number of unresolved agent issues.
 
-Learning data is shared across workers and retained between execution sessions. See [Shared Agent Learning](agent-learning.md).
+Learning data is shared across workers and retained between execution sessions. See [Shared Agent Learning](persistent-knowledge.md).
 
 See [Execution and Diagnostics](execution.md#execution-diagnostics) for logs, locks and account context.
 
