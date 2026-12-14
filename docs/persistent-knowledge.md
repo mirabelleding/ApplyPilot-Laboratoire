@@ -156,8 +156,9 @@ investigation.
 
 ## Retrieval-Augmented Screening
 
-> **Agents shall employ retrieval-augmented screening with verbatim answer reuse,
-> rather than retrieval-augmented text generation.**
+> **Agents shall employ retrieval-augmented screening with verbatim answer reuse, rather than retrieval-augmented text generation.** *(they are not great at it)*
+>
+>The distinction is important: the LLM should identify the appropriate answer, not compose it.
 
 Narrative responses are maintained separately from factual applicant knowledge.
 The application agent retrieves candidate answers by reference-question similarity
