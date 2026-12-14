@@ -1,6 +1,6 @@
 # Configuration
 
-User configuration is initialized through `applypilot init`:
+User configuration is initialized through `aptivi init`:
 
 ### `profile.json`
 
@@ -27,7 +27,7 @@ The optional `discovery` section of `settings/searches.yaml` controls discovery
 concurrency, request pacing, retry limits, JobSpy result limits and Workday detail
 cache lifetime. See the packaged `searches.default.yaml` for defaults.
 
-`pilot run discover enrich score -w 4` uses at most the configured discovery
+`aptivi run discover enrich score -w 4` uses at most the configured discovery
 worker count (default 1) and four enrichment workers. Explicit
 `--discovery-workers` and `--enrichment-workers` override those stage counts,
 without disabling the direct HTTP request budgets.
@@ -88,7 +88,7 @@ environment configuration.
 - `runtime/config/resources/employers.yaml` - Workday employer registry
 - `runtime/config/resources/greenhouse.yaml`, `runtime/config/resources/lever.yaml`, `runtime/config/resources/ashby.yaml` - Public ATS employer registries; optional overrides in `~/.applypilot/settings/`
 - `runtime/config/resources/sites.yaml` - Direct career site configurations, blocked sites, base URLs, manual ATS domains
-- [`searches.default.yaml`](../src/applypilot_lab/runtime/config/resources/searches.default.yaml) - Default search configuration, complete example and initialization template
+- [`searches.default.yaml`](../aptivi/runtime/config/resources/searches.default.yaml) - Default search configuration, complete example and initialization template
 
 ### Employer Exclusions
 
@@ -134,3 +134,7 @@ The settings and database directories are the canonical runtime locations.
 Generated document directories are created only as needed.
 Set `APPLYPILOT_DIR` to a separate data directory if using both Laboratoire
 and upstream ApplyPilot.
+
+## Runtime compatibility
+
+The Aptivi-Laboratoire rebrand changes the Python namespace and CLI, but retains the existing `~/.applypilot/` runtime directory, `db/applypilot.db` filename, and `APPLYPILOT_*` environment variables. Existing configuration, applicant data, document paths, knowledge, and telemetry remain accessible without migration.

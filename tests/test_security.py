@@ -4,7 +4,7 @@ import os
 import stat
 
 import pytest
-from applypilot_lab.runtime.infrastructure.security import (
+from aptivi.runtime.infrastructure.security import (
     known_secrets,
     private_append,
     private_directory,

@@ -4,7 +4,7 @@ import sqlite3
 from types import SimpleNamespace
 
 import pytest
-from applypilot_lab.runtime.infrastructure import rate_limit as limits
+from aptivi.runtime.infrastructure import rate_limit as limits
 
 
 @pytest.fixture(autouse=True)
@@ -20,7 +20,7 @@ def reset_budgets():
 
 
 def test_workday_pagination_failure_retains_first_page(monkeypatch):
-    from applypilot_lab.vacancies.discovery import workday
+    from aptivi.vacancies.discovery import workday
     monkeypatch.setattr(
         workday.config,
         "load_search_config",
@@ -56,7 +56,7 @@ def test_workday_pagination_failure_retains_first_page(monkeypatch):
 def test_workday_initial_failure_distinguished_from_empty(
     monkeypatch,
 ):
-    from applypilot_lab.vacancies.discovery import workday
+    from aptivi.vacancies.discovery import workday
     monkeypatch.setattr(
         workday.config,
         "load_search_config",
@@ -81,7 +81,7 @@ def test_workday_initial_failure_distinguished_from_empty(
 
 
 def test_workday_details_reused_across_queries(monkeypatch):
-    from applypilot_lab.vacancies.discovery import workday, workday_cache
+    from aptivi.vacancies.discovery import workday, workday_cache
     conn = sqlite3.connect(":memory:")
     workday_cache.initialize(conn)
     employer = {
@@ -130,7 +130,7 @@ def test_jobspy_one_limited_board_does_not_discard_other_board(
 ):
     pytest.importorskip("jobspy")
     import pandas as pd
-    from applypilot_lab.vacancies.discovery import jobspy
+    from aptivi.vacancies.discovery import jobspy
     calls = []
     def scrape(**kwargs):
         site = kwargs["site_name"][0]
@@ -153,7 +153,7 @@ def test_jobspy_one_limited_board_does_not_discard_other_board(
 
 
 def test_enrichment_defers_after_429_without_new_navigation():
-    from applypilot_lab.vacancies.enrichment import crawler
+    from aptivi.vacancies.enrichment import crawler
     calls = []
     class Page:
         def goto(self, url, **kwargs):
@@ -174,7 +174,7 @@ def test_enrichment_defers_after_429_without_new_navigation():
 
 
 def test_partial_failure_counts():
-    from applypilot_lab.vacancies.discovery.results import DiscoveryResult
+    from aptivi.vacancies.discovery.results import DiscoveryResult
     result = DiscoveryResult.from_provider(
         "workday",
         {"attempted": 3, "errors": 2, "failed": 1},

@@ -1,5 +1,5 @@
-from applypilot_lab.runtime import config
-from applypilot_lab.runtime.config.paths import ensure_dirs
+from aptivi.runtime import config
+from aptivi.runtime.config.paths import ensure_dirs
 
 
 def test_ensure_dirs_does_not_create_optional_document_dirs(
@@ -27,5 +27,5 @@ def test_ensure_dirs_does_not_create_optional_document_dirs(
 
 
 def test_memory_database_location(tmp_path):
-    from applypilot_lab.automation.learning.memory import Memory
+    from aptivi.automation.learning.memory import Memory
     assert Memory(tmp_path).database == tmp_path / "db" / "memory.db"

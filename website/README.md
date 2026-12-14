@@ -19,7 +19,7 @@ choose a different output directory to rebuild. The root `.gitignore`
 already excludes `build/`.
 
 The scripts declare isolated dependencies using PEP 723. They do not
-install ApplyPilot or modify the root `uv.lock`.
+install Aptivi or modify the root `uv.lock`.
 
 ## Deployment
 

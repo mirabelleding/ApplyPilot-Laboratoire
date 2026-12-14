@@ -1,6 +1,6 @@
-# Contributing to ApplyPilot-Laboratoire
+# Contributing to Aptivi-Laboratoire
 
-ApplyPilot-Laboratoire is developed and maintained by MI77-LAB.
+Aptivi-Laboratoire is developed and maintained by MI77-LAB.
 
 Contributions that improve correctness, execution reliability, computational efficiency, security and maintainability are welcome.
 
@@ -11,19 +11,19 @@ Use Python 3.11 or newer, Git and [uv](https://docs.astral.sh/uv/).
 The development environment uses an editable installation.
 
 ```bash
-git clone https://github.com/mirabelleding/ApplyPilot-Laboratoire.git
-cd ApplyPilot-Laboratoire
+git clone https://github.com/mirabelleding/Aptivi-Laboratoire.git
+cd Aptivi-Laboratoire
 
 uv sync --locked --all-extras
 uv run --no-sync playwright install --with-deps --only-shell chromium
-uv run --no-sync pilot --version
+uv run --no-sync aptivi --version
 ```
 
 On platforms where Playwright's system dependencies are already available, installation with `--only-shell chromium` is sufficient.
 
 JobSpy is optional for development. Refer to the [installation documentation](../README.md#installation) for dependency considerations.
 
-The `pilot` and `applypilot` console commands expose the same CLI entry point and may be used interchangeably.
+The console entry point is `aptivi`.
 
 When modifying dependency specifications, regenerate and include the lockfile:
 
@@ -67,7 +67,7 @@ uv run --no-sync pytest tests/test_config_diagnostics.py -v
 Run static analysis:
 
 ```bash
-uv run --no-sync ruff check src/ tests/
+uv run --no-sync ruff check aptivi/ tests/
 ```
 
 The continuous integration workflow tests against Python 3.11, 3.12 and 3.13.
@@ -92,7 +92,7 @@ Refer to the engineering documentation for component responsibilities, execution
 | [Optional Integrations](integrations.md) | External services and specialized execution mechanisms |
 | [Configuration](configuration.md) | Configuration schemas, provider settings and runtime parameters |
 
-Packaged configuration resources reside under `src/applypilot_lab/runtime/config/resources/`. Changes to configuration should follow the existing validation schemas and include corresponding documentation updates.
+Packaged configuration resources reside under `aptivi/runtime/config/resources/`. Changes to configuration should follow the existing validation schemas and include corresponding documentation updates.
 
 ## Contribution Workflow
 
@@ -104,7 +104,7 @@ Packaged configuration resources reside under `src/applypilot_lab/runtime/config
 
 For substantial architectural changes, describe the proposed design and its trade-offs before implementation.
 
-Issues and pull requests may be submitted through the [Laboratoire repository](https://github.com/mirabelleding/ApplyPilot-Laboratoire).
+Issues and pull requests may be submitted through the [Laboratoire repository](https://github.com/mirabelleding/Aptivi-Laboratoire).
 
 ## Security and Privacy
 

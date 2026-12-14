@@ -4,7 +4,7 @@ from concurrent.futures import ThreadPoolExecutor
 from types import SimpleNamespace
 
 import pytest
-from applypilot_lab.automation.apply.execution import control
+from aptivi.automation.apply.execution import control
 
 
 def process(pid, running=True):

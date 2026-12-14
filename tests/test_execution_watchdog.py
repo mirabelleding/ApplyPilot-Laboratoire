@@ -7,22 +7,21 @@ from types import SimpleNamespace
 from unittest.mock import Mock
 
 import pytest
-
-from applypilot_lab.automation.ai.agents.events.claude import ClaudeParser
-from applypilot_lab.automation.ai.agents.events.codex import CodexParser
-from applypilot_lab.automation.ai.agents.events.models import (
+from aptivi.automation.ai.agents.events.claude import ClaudeParser
+from aptivi.automation.ai.agents.events.codex import CodexParser
+from aptivi.automation.ai.agents.events.models import (
     ProgressEvent,
     ToolEvent,
     ToolLifecycleEvent,
 )
-from applypilot_lab.automation.apply.execution import session
-from applypilot_lab.automation.apply.execution import watchdog as module
-from applypilot_lab.automation.apply.execution.watchdog import (
+from aptivi.automation.apply.execution import session
+from aptivi.automation.apply.execution import watchdog as module
+from aptivi.automation.apply.execution.watchdog import (
     ExecutionDeadlineExceeded,
     ExecutionWatchdog,
 )
-from applypilot_lab.automation.apply.outcomes import classify_result
-from applypilot_lab.runtime import config
+from aptivi.automation.apply.outcomes import classify_result
+from aptivi.runtime import config
 
 
 @pytest.fixture

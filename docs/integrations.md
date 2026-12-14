@@ -2,7 +2,7 @@
 
 ## Gmail Integration (Optional)
 
-ApplyPilot supports read-only Gmail access for authorized recruitment
+Aptivi supports read-only Gmail access for authorized recruitment
 portal registration workflows. A dedicated Gmail account is recommended
 to isolate automated account registration from personal correspondence.
 
@@ -30,7 +30,7 @@ for detailed Google Cloud configuration instructions.
 
 ### Configuration
 
-Ensure ApplyPilot-Laboratoire is installed with the `gmail` extra.
+Ensure Aptivi-Laboratoire is installed with the `gmail` extra.
 See [Installation](../README.md#installation).
 
 Configure the recruitment portal credentials in `profile.json`:
@@ -50,7 +50,7 @@ contact email remains separately configured under `personal.email`.
 Run the following command to initiate OAuth authorization:
 
 ```bash
-python -m applypilot_lab.automation.integrations.gmail
+python -m aptivi.automation.integrations.gmail
 ```
 
 Authorize the dedicated Gmail account in the browser.
@@ -69,7 +69,7 @@ APPLYPILOT_GMAIL_ENABLED=true
 
 ### Recruitment email diagnostics
 
-Run `applypilot doctor` to check the authorized mailbox. Both Codex and
+Run `aptivi doctor` to check the authorized mailbox. Both Codex and
 Claude receive the scoped Gmail MCP integration when enabled.
 The mailbox tool checks recent employer-related verification delivery
 metadata only, not message bodies, codes, or authentication links.
@@ -86,7 +86,7 @@ The same Gmail MCP module also supports a user-supervised correspondence
 mode with read-only email search and message-body retrieval:
 
 ```bash
-python -m applypilot_lab.automation.integrations.gmail_mcp --correspondence
+python -m aptivi.automation.integrations.gmail_mcp --correspondence
 ```
 
 Use this mode only with a supervised MCP client. Application workers retain
@@ -104,19 +104,19 @@ remain compatible through a forwarding entry point.
 
 ## Simplify Copilot Integration (Optional)
 
-ApplyPilot-Laboratoire integrates the [Simplify Copilot](https://chromewebstore.google.com/detail/simplify-copilot-autofill/pbanhockgagggenencehbnadejlgchfc) browser extension as an optional autofill provider.
+Aptivi-Laboratoire integrates the [Simplify Copilot](https://chromewebstore.google.com/detail/simplify-copilot-autofill/pbanhockgagggenencehbnadejlgchfc) browser extension as an optional autofill provider.
 
 When enabled, Simplify Copilot performs initial form completion, while the application agent addresses outstanding fields, validation requirements, and application-specific questions.
 
 ### Configuration
 
-Ensure ApplyPilot-Laboratoire is installed with the `simplify` extra.
+Ensure Aptivi-Laboratoire is installed with the `simplify` extra.
 See [Installation](../README.md#installation).
 
 The required MCP dependency is also included in the `gmail` extra.
 
 Install and configure the Simplify Copilot extension in the Chrome
-profile used by ApplyPilot.
+profile used by Aptivi.
 
 Enable the integration in `.env`:
 
@@ -124,7 +124,7 @@ Enable the integration in `.env`:
 APPLYPILOT_SIMPLIFY_ENABLED=true
 ```
 
-When disabled, ApplyPilot uses native agent-driven form completion
+When disabled, Aptivi uses native agent-driven form completion
 without requiring an external autofill extension.
 
 *Defaults to `false`.*

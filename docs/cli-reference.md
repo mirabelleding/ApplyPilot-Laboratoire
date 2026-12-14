@@ -1,14 +1,13 @@
 # CLI Reference
-Both `applypilot` and `pilot` invoke the same CLI. Commands and options
-are interchangeable.
+The `aptivi` command exposes the following CLI operations.
 
 ### General
 
 ```bash
-applypilot --version                # Display the installed version
-applypilot init                     # Initialize configuration
-applypilot doctor                   # Validate environment and configuration
-applypilot doctor --check-boards    # Check public ATS employer boards
+aptivi --version                # Display the installed version
+aptivi init                     # Initialize configuration
+aptivi doctor                   # Validate environment and configuration
+aptivi doctor --check-boards    # Check public ATS employer boards
 ```
 
 ### Pipeline
@@ -16,9 +15,9 @@ applypilot doctor --check-boards    # Check public ATS employer boards
 #### Stage Selection
 
 ```bash
-applypilot run                         # Execute all preparation stages
-applypilot run discover enrich score   # Execute selected stages
-applypilot run --dry-run               # Preview stages without execution
+aptivi run                         # Execute all preparation stages
+aptivi run discover enrich score   # Execute selected stages
+aptivi run --dry-run               # Preview stages without execution
 ```
 
 Available stages: `discover`, `enrich`, `score`, `tailor`, `cover`, `pdf`.
@@ -27,10 +26,10 @@ Available stages: `discover`, `enrich`, `score`, `tailor`, `cover`, `pdf`.
 
 ```bash
 # Select a single discovery provider
-applypilot run discover --source greenhouse
+aptivi run discover --source greenhouse
 
 # Select multiple discovery providers
-applypilot run discover --source greenhouse --source lever --source ashby
+aptivi run discover --source greenhouse --source lever --source ashby
 ```
 
 Available discovery sources: `jobspy`, `workday`, `greenhouse`,
@@ -47,11 +46,11 @@ discovery operations failed while others succeeded.
 #### Execution and Concurrency
 
 ```bash
-applypilot run --workers 4   # Shared worker count, subject to discovery cap
-applypilot run --stream      # Execute stages concurrently
+aptivi run --workers 4   # Shared worker count, subject to discovery cap
+aptivi run --stream      # Execute stages concurrently
 
 # Configure discovery and enrichment concurrency independently
-applypilot run discover enrich score \
+aptivi run discover enrich score \
     --discovery-workers 2 \
     --enrichment-workers 4
 ```
@@ -59,8 +58,8 @@ applypilot run discover enrich score \
 #### Document Preparation
 
 ```bash
-applypilot run --min-score 8         # Minimum score for tailoring and cover letters
-applypilot run --validation strict   # Document validation mode
+aptivi run --min-score 8         # Minimum score for tailoring and cover letters
+aptivi run --validation strict   # Document validation mode
 ```
 
 Supported validation modes:
@@ -73,26 +72,26 @@ Supported validation modes:
 ### Application Execution
 
 ```bash
-applypilot apply                    # Execute eligible applications
-applypilot apply --limit 10         # Limit the number of application attempts
-applypilot apply --workers 3        # Set browser worker concurrency
-applypilot apply --min-score 8      # Set the minimum fit score
-applypilot apply --agent auto       # Automatically resolve the agent backend
-applypilot apply --agent codex      # Select Codex
-applypilot apply --agent claude     # Select Claude Code
-applypilot apply --model MODEL      # Override the agent model
-applypilot apply --dry-run          # Execute without final submission
-applypilot apply --continuous       # Poll continuously for eligible vacancies
-applypilot apply --headless         # Run browsers in headless mode
-applypilot apply --show-log         # Enable terminal logging
-applypilot apply --save-page        # Archive the final application review page
-applypilot apply --url URL          # Target a specific vacancy
+aptivi apply                    # Execute eligible applications
+aptivi apply --limit 10         # Limit the number of application attempts
+aptivi apply --workers 3        # Set browser worker concurrency
+aptivi apply --min-score 8      # Set the minimum fit score
+aptivi apply --agent auto       # Automatically resolve the agent backend
+aptivi apply --agent codex      # Select Codex
+aptivi apply --agent claude     # Select Claude Code
+aptivi apply --model MODEL      # Override the agent model
+aptivi apply --dry-run          # Execute without final submission
+aptivi apply --continuous       # Poll continuously for eligible vacancies
+aptivi apply --headless         # Run browsers in headless mode
+aptivi apply --show-log         # Enable terminal logging
+aptivi apply --save-page        # Archive the final application review page
+aptivi apply --url URL          # Target a specific vacancy
 ```
 
 Options can be combined:
 
 ```bash
-applypilot apply \
+aptivi apply \
     --limit 10 \
     --workers 2 \
     --min-score 7 \
@@ -110,8 +109,8 @@ See [Security and Privacy](SECURITY.md) before sharing these artefacts.
 ### Agent Learning
 
 ```bash
-applypilot --agent-open-issues      # Display unresolved agent issues
-applypilot --agent-resolve          # Resolve applicant knowledge gaps interactively
+aptivi --agent-open-issues      # Display unresolved agent issues
+aptivi --agent-resolve          # Resolve applicant knowledge gaps interactively
 ```
 
 The pipeline status includes the number of unresolved agent issues.
@@ -123,20 +122,20 @@ See [Execution and Diagnostics](execution.md#execution-diagnostics) for logs, lo
 ### Application Management
 
 ```bash
-applypilot apply --mark-applied URL                     # Record a manual submission
-applypilot apply --mark-failed URL                      # Record a manual failure
-applypilot apply --mark-failed URL --fail-reason REASON  # Record a failure with its reason
-applypilot apply --reset-failed                         # Reset failed applications and attempt counts
-applypilot apply --gen --url URL                        # Export a private diagnostic prompt
+aptivi apply --mark-applied URL                     # Record a manual submission
+aptivi apply --mark-failed URL                      # Record a manual failure
+aptivi apply --mark-failed URL --fail-reason REASON  # Record a failure with its reason
+aptivi apply --reset-failed                         # Reset failed applications and attempt counts
+aptivi apply --gen --url URL                        # Export a private diagnostic prompt
 ```
 
 ### Monitoring
 
 ```bash
-applypilot status                   # Display pipeline statistics and score distributions
-applypilot status --show-sources    # Include discovery source statistics
-applypilot status --min-score 8     # Set the application readiness threshold
-applypilot dashboard                # Open the HTML dashboard
+aptivi status                   # Display pipeline statistics and score distributions
+aptivi status --show-sources    # Include discovery source statistics
+aptivi status --min-score 8     # Set the application readiness threshold
+aptivi dashboard                # Open the HTML dashboard
 ```
 
 The pipeline overview adapts to the résumé tailoring configuration. Tailoring and cover letter statistics are omitted when tailoring is disabled.

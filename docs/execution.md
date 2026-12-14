@@ -126,13 +126,13 @@ For unattended runs, inhibit idle system sleep for the lifetime of the
 application command:
 
 ```bash
-caffeinate -i pilot apply
+caffeinate -i aptivi apply
 ```
 
 This does not keep the display awake or prevent every form of sleep
 (e.g. closing a laptop lid or explicitly sleeping the system). Diagnose
 suspension using `pmset -g log` and inspect active assertions using
-`pmset -g assertions`. No global power settings are modified by ApplyPilot.
+`pmset -g assertions`. No global power settings are modified by Aptivi.
 
 ### Success Rate
 
@@ -171,7 +171,7 @@ details and knowledge resolution behaviour.
 
 ## Execution Telemetry
 
-ApplyPilot maintains persistent execution telemetry independently of
+Aptivi maintains persistent execution telemetry independently of
 application state, enabling historical analysis of application outcomes,
 computational expenditure, and execution efficiency.
 
@@ -239,7 +239,7 @@ timestamps in the querying system's local timezone.
 
 ### Usage Exhaustion
 
-When the configured agent reports quota exhaustion, ApplyPilot stops
+When the configured agent reports quota exhaustion, Aptivi stops
 application execution across workers without treating quota exhaustion
 as an ordinary application failure.
 

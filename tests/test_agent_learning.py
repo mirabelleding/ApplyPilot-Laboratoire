@@ -2,8 +2,8 @@ import json
 import sqlite3
 from concurrent.futures import ThreadPoolExecutor
 
-from applypilot_lab.automation.learning.memory import Memory, read_open_issues
-from applypilot_lab.automation.learning.reflection import parse_reflection
+from aptivi.automation.learning.memory import Memory, read_open_issues
+from aptivi.automation.learning.reflection import parse_reflection
 
 PROFILE = {"portal_credentials": {
     "email": "applicant@example.com",
@@ -296,7 +296,7 @@ def test_cannot_resolve_technical_issue_interactively(tmp_path):
 
 
 def test_legacy_migration_and_cli_view(tmp_path, monkeypatch):
-    from applypilot_lab.runtime import config
+    from aptivi.runtime import config
 
     monkeypatch.setattr(config, "APP_DIR", tmp_path)
     old = tmp_path / "pending_questions.json"
@@ -356,8 +356,8 @@ def test_generated_prompt_uses_scoped_context_and_stable_prefix(
     tmp_path,
     monkeypatch,
 ):
-    from applypilot_lab.automation.apply.prompt import builder as prompt
-    from applypilot_lab.runtime import config
+    from aptivi.automation.apply.prompt import builder as prompt
+    from aptivi.runtime import config
 
     monkeypatch.setattr(config, "APP_DIR", tmp_path)
     monkeypatch.setattr(config, "SIMPLIFY_ENABLED", True)

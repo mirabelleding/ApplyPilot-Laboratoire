@@ -5,10 +5,10 @@ from email.utils import format_datetime
 from urllib.error import HTTPError
 
 import pytest
-from applypilot_lab.runtime.infrastructure import rate_limit as limits
-from applypilot_lab.vacancies.discovery import workday_cache
-from applypilot_lab.vacancies.discovery.jobspy_errors import capture_provider_errors
-from applypilot_lab.vacancies.discovery.smartextract.intelligence import (
+from aptivi.runtime.infrastructure import rate_limit as limits
+from aptivi.vacancies.discovery import workday_cache
+from aptivi.vacancies.discovery.jobspy_errors import capture_provider_errors
+from aptivi.vacancies.discovery.smartextract.intelligence import (
     _structured_response,
     _unique_structured,
 )

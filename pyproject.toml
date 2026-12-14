@@ -1,6 +1,6 @@
 [project]
 name = "Aptivi-Laboratoire"
-version = "0.1.0.dev0"
+version = "0.1.0"
 description = "Agentic automation framework combining machine intelligence with deterministic execution."
 readme = "README.md"
 license = "AGPL-3.0-only"
@@ -64,8 +64,7 @@ jobspy = [
 ]
 
 [project.scripts]
-applypilot = "applypilot_lab.interfaces.cli:app"
-pilot = "applypilot_lab.interfaces.cli:app"
+aptivi = "aptivi.interfaces.cli:app"
 
 [project.urls]
 Repository = "https://github.com/mirabelleding/Aptivi-Laboratoire"
@@ -76,19 +75,19 @@ requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]
-where = ["src"]
-include = ["applypilot_lab*"]
+where = ["."]
+include = ["aptivi", "aptivi.*"]
 namespaces = false
 
 [tool.setuptools.package-data]
-"applypilot_lab.runtime.config" = ["resources/*.yaml"]
+"aptivi.runtime.config" = ["resources/*.yaml"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-ra --cov --cov-report=term-missing"
 
 [tool.coverage.run]
-source = ["applypilot_lab"]
+source = ["aptivi"]
 branch = true
 
 [tool.coverage.report]

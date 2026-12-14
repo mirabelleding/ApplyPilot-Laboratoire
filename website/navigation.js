@@ -62,6 +62,21 @@ document.addEventListener('keydown', event => {
   if (event.key === 'Escape') toggleMenu(false);
 });
 
+const outlineToggle = sidebar.querySelector('.outline-toggle');
+const activeOutline = document.querySelector('#active-outline');
+
+if (outlineToggle && activeOutline) {
+  const icon = outlineToggle.querySelector('.document-icon');
+
+  outlineToggle.addEventListener('click', () => {
+    const expanded = outlineToggle.getAttribute('aria-expanded') === 'true';
+
+    outlineToggle.setAttribute('aria-expanded', String(!expanded));
+    icon.textContent = expanded ? '▸' : '▾';
+    activeOutline.hidden = expanded;
+  });
+}
+
 const links = [...document.querySelectorAll('nav .outline a')];
 const sections = links.map(link => document.getElementById(decodeURIComponent(link.hash.slice(1))));
 let scheduled = false;

@@ -1,5 +1,5 @@
 import pytest
-from applypilot_lab.runtime.config.schemas import (
+from aptivi.runtime.config.schemas import (
     ConfigError,
     EmployerRegistry,
     ExecutionSettings,
@@ -8,7 +8,7 @@ from applypilot_lab.runtime.config.schemas import (
     validate_config,
     validate_sources,
 )
-from applypilot_lab.vacancies.discovery.results import DiscoveryResult, summarize
+from aptivi.vacancies.discovery.results import DiscoveryResult, summarize
 
 
 def test_config_preserves_dynamic_mappings_without_mutating():
@@ -121,7 +121,7 @@ def test_packaged_configs_validate():
     from pathlib import Path
 
     import yaml
-    from applypilot_lab.runtime import config
+    from aptivi.runtime import config
 
     root = Path(__file__).resolve().parents[1]
     profile = json.loads(

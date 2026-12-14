@@ -4,7 +4,7 @@ import shutil
 from unittest.mock import MagicMock, Mock
 
 import pytest
-from applypilot_lab.automation.integrations import simplify
+from aptivi.automation.integrations import simplify
 from playwright.sync_api import Error, TimeoutError, sync_playwright
 
 

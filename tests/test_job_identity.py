@@ -1,6 +1,6 @@
 import sqlite3
 
-from applypilot_lab.vacancies.identity import (
+from aptivi.vacancies.identity import (
     canonical_job_identity,
     register_application_guard,
 )

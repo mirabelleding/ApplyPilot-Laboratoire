@@ -4,13 +4,13 @@ import sys
 
 import pytest
 import typer
-from applypilot_lab.automation.learning import knowledge_resolution
-from applypilot_lab.automation.learning.knowledge_resolution import (
+from aptivi.automation.learning import knowledge_resolution
+from aptivi.automation.learning.knowledge_resolution import (
     resolve_interactively,
 )
-from applypilot_lab.automation.learning.memory import Memory
-from applypilot_lab.automation.learning.semantic_retrieval.corpus import parse_answers
-from applypilot_lab.runtime import config
+from aptivi.automation.learning.memory import Memory
+from aptivi.automation.learning.semantic_retrieval.corpus import parse_answers
+from aptivi.runtime import config
 
 ISSUE = {
     'id': 'notice-period',
@@ -187,6 +187,6 @@ def test_editor_preserves_multiline_text(tmp_path, monkeypatch):
 def test_editor_failure_is_handled(monkeypatch):
     monkeypatch.setenv(
         'VISUAL',
-        'applypilot-nonexistent-editor-0d08b7',
+        'aptivi-nonexistent-editor-0d08b7',
     )
     assert knowledge_resolution._edit_text('existing text') is None

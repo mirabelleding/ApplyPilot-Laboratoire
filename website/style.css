@@ -200,6 +200,46 @@ nav .outline a {
   padding: 4px 6px;
 }
 
+nav .document-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 8px;
+  border-radius: 4px;
+  color: var(--muted);
+  font-size: var(--sidebar-font-size);
+  line-height: 1.4;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+nav .document-row:hover {
+  color: var(--text);
+  background: var(--selected);
+  text-decoration: none;
+}
+
+nav .document-row.selected {
+  color: var(--accent);
+  background: var(--selected);
+  font-weight: 600;
+}
+
+.document-icon {
+  flex: 0 0 12px;
+  text-align: center;
+  font-weight: 400;
+}
+
+.document-row > span:last-child {
+  min-width: 0;
+}
+
+#active-outline[hidden] {
+  display: none;
+}
+
 /* Search */
 
 .search-label {

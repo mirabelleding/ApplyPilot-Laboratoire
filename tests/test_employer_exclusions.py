@@ -1,16 +1,16 @@
 import sqlite3
 
 import pytest
-from applypilot_lab.automation.apply.execution import scheduling
-from applypilot_lab.runtime import config
-from applypilot_lab.vacancies.exclusions import (
+from aptivi.automation.apply.execution import scheduling
+from aptivi.runtime import config
+from aptivi.vacancies.exclusions import (
     EmployerExclusions,
     normalize_employer,
     prepare_work_queue,
     structured_employer,
 )
-from applypilot_lab.vacancies.storage.repository import get_jobs_by_stage, store_jobs
-from applypilot_lab.vacancies.storage.schema import init_db
+from aptivi.vacancies.storage.repository import get_jobs_by_stage, store_jobs
+from aptivi.vacancies.storage.schema import init_db
 
 
 def test_employer_matching():
@@ -125,7 +125,7 @@ def test_alias_exclusion_and_targeted_application(
 
 
 def test_skips_excluded_ats_boards_before_network():
-    from applypilot_lab.vacancies.discovery.ats.crawler import run_ats_crawl
+    from aptivi.vacancies.discovery.ats.crawler import run_ats_crawl
     def unexpected(*args):
         pytest.fail("An excluded board should not be fetched")
     result = run_ats_crawl(
@@ -140,7 +140,7 @@ def test_skips_excluded_ats_boards_before_network():
 
 
 def test_skips_excluded_workday_employers_before_network(monkeypatch):
-    from applypilot_lab.vacancies.discovery import workday
+    from aptivi.vacancies.discovery import workday
     def unexpected(*args, **kwargs):
         pytest.fail("An excluded employer should not be fetched")
     monkeypatch.setattr(workday, "_process_one", unexpected)

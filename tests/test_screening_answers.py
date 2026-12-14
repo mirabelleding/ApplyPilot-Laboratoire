@@ -3,12 +3,12 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from applypilot_lab.automation.learning.semantic_retrieval.corpus import (
+from aptivi.automation.learning.semantic_retrieval.corpus import (
     HEADER,
     append_answer,
     parse_answers,
 )
-from applypilot_lab.automation.learning.semantic_retrieval.embedding import (
+from aptivi.automation.learning.semantic_retrieval.embedding import (
     SemanticRetriever,
 )
 
@@ -163,18 +163,18 @@ def test_model_change_reembeds(tmp_path, bank):
 
 
 def test_mcp_config_for_both_backends(monkeypatch, tmp_path):
-    from applypilot_lab.automation.ai.agents.mcp import (
+    from aptivi.automation.ai.agents.mcp import (
         _make_codex_overrides,
         _make_mcp_config,
     )
-    from applypilot_lab.runtime import config
+    from aptivi.runtime import config
     monkeypatch.setattr(config, 'APP_DIR', tmp_path)
     monkeypatch.setattr(config, 'SIMPLIFY_ENABLED', False)
     monkeypatch.setenv('APPLYPILOT_GMAIL_ENABLED', 'false')
     server = _make_mcp_config(9222)['mcpServers']['screening']
     assert server['args'] == [
         '-m',
-        'applypilot_lab.automation.integrations.screening_mcp',
+        'aptivi.automation.integrations.screening_mcp',
     ]
     assert server['env']['APPLYPILOT_DIR'] == str(tmp_path)
     args = _make_codex_overrides(9222)
@@ -187,7 +187,7 @@ def test_mcp_config_for_both_backends(monkeypatch, tmp_path):
 
 def test_mcp_tool_registration(tmp_path):
     pytest.importorskip('mcp')
-    from applypilot_lab.automation.integrations.screening_mcp import build_server
+    from aptivi.automation.integrations.screening_mcp import build_server
     assert build_server(
         SemanticRetriever(tmp_path, use_embeddings=False),
     ) is not None

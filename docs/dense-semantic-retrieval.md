@@ -7,7 +7,7 @@ experience, not merely collections of factual attributes. Summarizing these
 answers into a knowledge base and subsequently regenerating them with an LLM
 can lose qualifications, alter tone, and introduce unsupported details.
 
-ApplyPilot-Laboratoire separates **semantic retrieval from content generation**.
+Aptivi-Laboratoire separates **semantic retrieval from content generation**.
 The screening task is formulated as question-to-question information retrieval:
 find a compatible reference question and reuse its human-authored answer.
 The application agent is responsible for interpreting the employer's question
@@ -88,7 +88,7 @@ architecture is described in the [model configuration][config].
 
 BGE is trained for semantic embedding retrieval using contrastive learning.
 At a high level, such training increases similarity between related texts and
-reduces similarity to unrelated examples. ApplyPilot-Laboratoire does not train
+reduces similarity to unrelated examples. Aptivi-Laboratoire does not train
 or fine-tune BGE, fit a task-specific classifier, or learn from applicant answers
 during search. The encoder weights are pretrained; indexing and retrieval use
 inference only.
@@ -311,8 +311,8 @@ The model may be replaced with another supported FastEmbed text encoder; the
 dimension and cache storage follow that model.
 
 ```python
-from applypilot_lab.runtime import config
-from applypilot_lab.automation.learning.semantic_retrieval.embedding import (
+from aptivi.runtime import config
+from aptivi.automation.learning.semantic_retrieval.embedding import (
     SemanticRetriever,
 )
 
@@ -344,7 +344,7 @@ These are proposed evaluation methods, not reported benchmark results.
 
 ## Implementation Reference
 
-Paths are relative to `src/applypilot_lab/automation/`.
+Paths are relative to `aptivi/automation/`.
 
 | Module | Responsibility |
 |---|---|

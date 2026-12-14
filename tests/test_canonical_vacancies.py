@@ -1,8 +1,8 @@
 import sqlite3
 
 import pytest
-from applypilot_lab.runtime import config
-from applypilot_lab.vacancies.canonical import (
+from aptivi.runtime import config
+from aptivi.vacancies.canonical import (
     init_canonical_schema,
     is_current_work_item,
     refresh_canonical_jobs,

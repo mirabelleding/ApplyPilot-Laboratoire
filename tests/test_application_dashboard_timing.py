@@ -2,9 +2,8 @@ from datetime import datetime, timezone
 from io import StringIO
 
 import pytest
+from aptivi.interfaces.ui import application
 from rich.console import Console
-
-from applypilot_lab.interfaces.ui import application
 
 
 @pytest.mark.parametrize(
@@ -33,11 +32,9 @@ def test_run_timing(monkeypatch, elapsed, expected):
         file=output, width=132, color_system=None,
     ).print(dashboard.render_full())
     text = output.getvalue()
-    assert "ApplyPilot Dashboard" in text
-    assert (
-        f"Started: 2026-12-12 07:12:24 │ Elapsed: {expected}"
-        in text
-    )
+    assert "Aptivi Dashboard" in text
+    assert "Started: 2026-12-12 07:12:24" in text
+    assert f"Elapsed: {expected}" in text
     assert "Token Usage" in text
     assert "Application Summary" in text
 
@@ -46,5 +43,10 @@ def test_run_timing_refreshes(monkeypatch):
     ticks = iter((100., 101., 102.))
     monkeypatch.setattr(application, "elapsed_clock", lambda: next(ticks))
     dashboard = application.ApplicationDashboard()
-    assert "00h 00m 01s" in dashboard.render_dashboard().title.plain
-    assert "00h 00m 02s" in dashboard.render_dashboard().title.plain
+
+    for expected in ("00h 00m 01s", "00h 00m 02s"):
+        output = StringIO()
+        Console(
+            file=output, width=132, color_system=None,
+        ).print(dashboard.render_full())
+        assert f"Elapsed: {expected}" in output.getvalue()

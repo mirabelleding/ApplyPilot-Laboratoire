@@ -2,8 +2,8 @@ import importlib.util
 
 import dotenv
 import pytest
-from applypilot_lab.automation.apply.prompt import builder as prompt
-from applypilot_lab.runtime import config
+from aptivi.automation.apply.prompt import builder as prompt
+from aptivi.runtime import config
 
 
 @pytest.mark.parametrize(

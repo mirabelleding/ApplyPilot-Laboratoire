@@ -1,14 +1,14 @@
 import pytest
 import typer
-from applypilot_lab.automation.learning.knowledge_resolution import (
+from aptivi.automation.learning.knowledge_resolution import (
     resolve_interactively,
     select_issues,
 )
-from applypilot_lab.automation.learning.semantic_retrieval.corpus import (
+from aptivi.automation.learning.semantic_retrieval.corpus import (
     HEADER,
     parse_answers,
 )
-from applypilot_lab.runtime import config
+from aptivi.runtime import config
 
 ISSUES = [
     {

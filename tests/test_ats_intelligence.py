@@ -1,14 +1,14 @@
 import sqlite3
 from datetime import datetime, timezone
 
-from applypilot_lab.vacancies.discovery.ats.freshness import (
+from aptivi.vacancies.discovery.ats.freshness import (
     fresh_enough,
     init_board_health,
     reconcile_snapshot,
     record_health,
     timestamp,
 )
-from applypilot_lab.vacancies.discovery.locations import location_matches
+from aptivi.vacancies.discovery.locations import location_matches
 
 
 def test_country_aware_remote():

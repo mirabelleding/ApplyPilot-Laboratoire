@@ -1,6 +1,6 @@
 # Preparation Pipeline and Application Execution
 
-ApplyPilot separates vacancy discovery and application preparation from autonomous application execution. The preparation pipeline consists of modular stages that can be executed sequentially, concurrently, or individually.
+Aptivi separates vacancy discovery and application preparation from autonomous application execution. The preparation pipeline consists of modular stages that can be executed sequentially, concurrently, or individually.
 
 | Stage | Description |
 |---|---|

@@ -1,12 +1,12 @@
-from applypilot_lab.vacancies.storage import repository
+from aptivi.vacancies.storage import repository
 
 """Regression tests for dynamic application status reporting."""
 import sqlite3
 
 import pytest
-from applypilot_lab.runtime import config
-from applypilot_lab.vacancies import canonical
-from applypilot_lab.vacancies import storage as database
+from aptivi.runtime import config
+from aptivi.vacancies import canonical
+from aptivi.vacancies import storage as database
 
 
 @pytest.fixture

@@ -110,8 +110,8 @@ applicable.
 ## Interactive Knowledge Resolution
 
 ```bash
-pilot --agent-open-issues
-pilot --agent-resolve
+aptivi --agent-open-issues
+aptivi --agent-resolve
 ```
 
 The resolution workflow is human-controlled. No LLM groups issues, rewrites
@@ -198,7 +198,7 @@ agents; the corresponding migration issue remains available for manual review.
 
 ## Implementation Reference
 
-Paths are relative to `src/applypilot_lab/automation/`.
+Paths are relative to `aptivi/automation/`.
 
 | Module | Responsibility |
 |---|---|

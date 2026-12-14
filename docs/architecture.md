@@ -1,18 +1,18 @@
 # Architecture
 
-ApplyPilot-Laboratoire separates vacancy acquisition, application preparation,
+Aptivi-Laboratoire separates vacancy acquisition, application preparation,
 and browser-driven execution into independently configurable stages. Its
 execution architecture combines general-purpose agents, specialized integrations,
 and deterministic computational methods.
 
-The distribution is `applypilot-laboratoire`, with the Python namespace
-`applypilot_lab`. Both `applypilot` and `pilot` expose the same CLI entry point.
+The distribution is `aptivi-laboratoire`, with the Python namespace
+`aptivi`. The console entry point is `aptivi`.
 Runtime data is stored under `~/.applypilot/` by default, or under the directory
 specified by `APPLYPILOT_DIR`.
 
 ## Package Organization
 
-Paths are relative to `src/applypilot_lab/`.
+Paths are relative to `aptivi/`.
 
 | Package | Responsibility |
 |---|---|

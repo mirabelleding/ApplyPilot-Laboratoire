@@ -1,6 +1,6 @@
 # Security and Privacy
 
-ApplyPilot-Laboratoire processes personal information and operates an authenticated
+Aptivi-Laboratoire processes personal information and operates an authenticated
 browser on the applicant's behalf. Use it only for applications you are authorized
 to submit, with truthful applicant information and the account owner's consent.
 A dedicated operating-system account or isolated environment, dedicated Chrome
@@ -37,7 +37,7 @@ version control or shared/cloud-synchronized directories.
 
 ## Diagnostic exports and logs
 
-`pilot apply --gen --url URL` explicitly exports a diagnostic prompt. The portal
+`aptivi apply --gen --url URL` explicitly exports a diagnostic prompt. The portal
 password is omitted and known configured credential values are redacted from
 the export. The remaining prompt can still contain applicant information,
 application instructions, account hints and document paths. Review it before

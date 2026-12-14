@@ -9,7 +9,7 @@ import pytest
 pytest.importorskip("mcp")
 pytest.importorskip("googleapiclient")
 
-from applypilot_lab.automation.integrations import gmail_mcp as reader
+from aptivi.automation.integrations import gmail_mcp as reader
 
 
 def _raw_message() -> str:

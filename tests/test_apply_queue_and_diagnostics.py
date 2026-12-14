@@ -2,10 +2,10 @@
 from pathlib import Path
 
 import pytest
-from applypilot_lab.automation.apply import management
-from applypilot_lab.automation.apply.execution import scheduling
-from applypilot_lab.runtime import config
-from applypilot_lab.vacancies import storage as database
+from aptivi.automation.apply import management
+from aptivi.automation.apply.execution import scheduling
+from aptivi.runtime import config
+from aptivi.vacancies import storage as database
 
 
 def test_previously_manual_domain_is_acquired(monkeypatch, tmp_path):

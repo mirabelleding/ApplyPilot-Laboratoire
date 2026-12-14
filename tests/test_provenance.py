@@ -5,14 +5,14 @@ from importlib.metadata import PackageNotFoundError
 from types import SimpleNamespace
 
 import pytest
-from applypilot_lab.runtime.infrastructure import provenance
+from aptivi.runtime.infrastructure import provenance
 
 COMMIT = "a" * 40
 
 
 def metadata(monkeypatch, data):
     def distribution(name):
-        assert name == "applypilot-laboratoire"
+        assert name == "aptivi-laboratoire"
 
         return SimpleNamespace(read_text=lambda filename: data)
 
@@ -101,7 +101,7 @@ def test_checkout_version(tmp_path):
 def test_source_checkout_precedes_metadata(monkeypatch, tmp_path):
     source = (
         (
-            tmp_path / "src" / "applypilot_lab" / "runtime"
+            tmp_path / "aptivi" / "runtime"
             / "infrastructure"
         )
         / "provenance.py"

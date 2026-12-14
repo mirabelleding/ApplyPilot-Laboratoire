@@ -1,5 +1,5 @@
-from applypilot_lab.automation.learning.memory import Memory, count_open_issues
-from applypilot_lab.runtime import config
+from aptivi.automation.learning.memory import Memory, count_open_issues
+from aptivi.runtime import config
 
 
 def test_count_open_issues_without_memory(tmp_path, monkeypatch):

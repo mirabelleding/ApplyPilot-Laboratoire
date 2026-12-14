@@ -2,7 +2,7 @@ import sqlite3
 from concurrent.futures import ThreadPoolExecutor
 
 import pytest
-from applypilot_lab.automation.apply.execution.scheduling import (
+from aptivi.automation.apply.execution.scheduling import (
     ats_provider,
     register_ats_guard,
 )

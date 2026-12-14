@@ -4,7 +4,7 @@ import sqlite3
 from unittest.mock import Mock
 
 import pytest
-from applypilot_lab.automation.integrations import recruitment_mail as mail
+from aptivi.automation.integrations import recruitment_mail as mail
 
 AFFIRM = "https://job-boards.greenhouse.io/affirm/jobs/123"
 AFFIRM_OTHER = "https://boards.greenhouse.io/affirm/jobs/456"

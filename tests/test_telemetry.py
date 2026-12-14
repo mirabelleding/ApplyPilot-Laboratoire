@@ -6,8 +6,8 @@ from contextlib import closing
 from types import SimpleNamespace
 
 import pytest
-from applypilot_lab.runtime import config
-from applypilot_lab.runtime.infrastructure import telemetry
+from aptivi.runtime import config
+from aptivi.runtime.infrastructure import telemetry
 
 RUN_ID = "20261210_192229_183225"
 JOB = {

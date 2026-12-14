@@ -6,7 +6,7 @@
 &nbsp;
 [![Derived from ApplyPilot](https://img.shields.io/badge/Derived%20from-ApplyPilot-lightgrey?style=flat-square&logo=github)](https://github.com/Pickle-Pixel/ApplyPilot)
 <br>
-[![Tests](https://img.shields.io/github/actions/workflow/status/mirabelleding/ApplyPilot-Laboratoire/tests.yml?branch=main&style=flat-square&label=Tests)](https://github.com/mirabelleding/ApplyPilot-Laboratoire/actions/workflows/tests.yml)
+[![Tests](https://img.shields.io/github/actions/workflow/status/mirabelleding/Aptivi-Laboratoire/tests.yml?branch=main&style=flat-square&label=Tests)](https://github.com/mirabelleding/Aptivi-Laboratoire/actions/workflows/tests.yml)
 
 An agentic automation framework integrating machine learning, semantic retrieval, and deterministic execution, with an emphasis on reliability, adaptability, and computational efficiency.
 
@@ -61,16 +61,16 @@ pip install --no-deps python-jobspy
 pip install pydantic tls-client requests markdownify regex
 ```
 
-Both `pilot` and `applypilot` invoke the same CLI. The original ApplyPilot project and the Laboratoire distributions use distinct Python namespaces but share console commands; install them in separate environments and use separate runtime directories.
+Use the `aptivi` CLI. If also using upstream ApplyPilot, install it in a separate environment and use a separate runtime directory.
 
 ## Getting Started
 
 ```bash
-pilot init                         # Initialize applicant profile and search configuration
-pilot doctor                       # Verify runtime and dependencies
-pilot run discover enrich score    # Discover and evaluate vacancies
-pilot status                       # Inspect pipeline results
-pilot apply --dry-run --limit 1    # Review a bounded application attempt
+aptivi init                         # Initialize applicant profile and search configuration
+aptivi doctor                       # Verify runtime and dependencies
+aptivi run discover enrich score    # Discover and evaluate vacancies
+aptivi status                       # Inspect pipeline results
+aptivi apply --dry-run --limit 1    # Review a bounded application attempt
 ```
 
 Configure applicant information, search criteria and authorized agent access before executing live applications. Review dry-run results and applicable site requirements before enabling final submission.
@@ -161,7 +161,7 @@ On macOS, idle system sleep may suspend ongoing execution even when computationa
 processes are active. To inhibit idle sleep during unattended application runs:
 
 ```bash
-caffeinate -i pilot apply
+caffeinate -i aptivi apply
 ```
 
 See [Execution Constraints](docs/execution.md#execution-constraints)
@@ -192,8 +192,8 @@ Semantic matching is separated from narrative composition. Reference questions a
 The agent retrieves candidate answers through a read-only screening MCP interface and is instructed to reuse compatible answers verbatim. Similarity does not establish suitability; unmatched mandatory narrative questions require human review. Verbatim entry remains an agent policy, not a deterministic browser-fill guarantee. Lexical fallback is available when neural inference is disabled or unavailable.
 
 ```bash
-pilot --agent-open-issues
-pilot --agent-resolve
+aptivi --agent-open-issues
+aptivi --agent-resolve
 ```
 
 Knowledge resolution is human-controlled: issue grouping, response authoring and closure are reviewed without LLM rewriting or automatic issue closure.
@@ -225,7 +225,7 @@ See [Optional Integrations](docs/integrations.md) for installation, authorizatio
 
 ### Simplify Copilot
 
-ApplyPilot-Laboratoire integrates the [Simplify Copilot](https://chromewebstore.google.com/detail/simplify-copilot-autofill/pbanhockgagggenencehbnadejlgchfc) browser extension as an optional autofill provider. The application agent handles remaining fields and application-specific questions.
+Aptivi-Laboratoire integrates the [Simplify Copilot](https://chromewebstore.google.com/detail/simplify-copilot-autofill/pbanhockgagggenencehbnadejlgchfc) browser extension as an optional autofill provider. The application agent handles remaining fields and application-specific questions.
 
 #### Design rationale
 
@@ -246,13 +246,11 @@ Configuration is validated through strict nested schemas. Unknown schema fields 
 | `settings/.env` | Model providers, application agents and runtime options. |
 
 ```bash
-pilot run --help
-pilot apply --help
-pilot status --help
-pilot dashboard
+aptivi run --help
+aptivi apply --help
+aptivi status --help
+aptivi dashboard
 ```
-*`applypilot` and `pilot` expose the same CLI entry point and are
-fully interchangeable.*
 
 See [Configuration](docs/configuration.md) and [CLI Reference](docs/cli-reference.md) for full configuration and command examples.
 

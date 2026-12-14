@@ -5,21 +5,20 @@ import subprocess
 import sys
 
 import pytest
-
-from applypilot_lab.runtime import config
-from applypilot_lab.automation.apply.execution.lifecycle import (
+from aptivi.automation.apply.execution.lifecycle import (
     RunAlreadyActiveError,
     application_run_lock,
     initialize_worker_logs,
     run_logging,
 )
+from aptivi.runtime import config
 
 
 def test_lock_rejects_other_process_and_releases(tmp_path):
     command = [
         sys.executable, "-c",
         "import sys; from pathlib import Path; "
-        "from applypilot_lab.automation.apply.execution.lifecycle "
+        "from aptivi.automation.apply.execution.lifecycle "
         "import application_run_lock; "
         "lock = application_run_lock(Path(sys.argv[1])); "
         "lock.__enter__(); lock.__exit__(None, None, None)",
@@ -50,11 +49,11 @@ def test_run_logs_survive_empty_queue_and_redact(tmp_path, monkeypatch):
         "portal_credentials": {"password": "test-password-123"},
     })
     monkeypatch.setenv("OPENAI_API_KEY", "test-api-key-456")
-    package_logger = logging.getLogger("applypilot_lab")
+    package_logger = logging.getLogger("aptivi")
     original_handlers = list(package_logger.handlers)
     original_level = package_logger.level
     worker = logging.LoggerAdapter(
-        logging.getLogger("applypilot_lab.test.worker"),
+        logging.getLogger("aptivi.test.worker"),
         {"worker_id": 0},
     )
 
@@ -107,7 +106,7 @@ def test_early_exception_persisted(tmp_path, monkeypatch):
 def test_runner_rejects_second_run_before_creating_logs(
     tmp_path, monkeypatch,
 ):
-    from applypilot_lab.automation.apply.execution import runner
+    from aptivi.automation.apply.execution import runner
 
     monkeypatch.setattr(config, "APP_DIR", tmp_path)
     monkeypatch.setattr(config, "LOG_DIR", tmp_path / "logs")
@@ -130,7 +129,7 @@ def test_runner_rejects_second_run_before_creating_logs(
 
 
 def test_empty_worker_writes_diagnostics(tmp_path, monkeypatch):
-    from applypilot_lab.automation.apply.execution import worker
+    from aptivi.automation.apply.execution import worker
 
     monkeypatch.setattr(config, "load_profile", lambda: {})
     monkeypatch.setattr(worker, "acquire_job", lambda **kwargs: None)
@@ -153,7 +152,7 @@ def test_empty_worker_writes_diagnostics(tmp_path, monkeypatch):
 
 
 def test_acquisition_failure_is_logged(tmp_path, monkeypatch):
-    from applypilot_lab.automation.apply.execution import worker
+    from aptivi.automation.apply.execution import worker
 
     monkeypatch.setattr(config, "load_profile", lambda: {})
 

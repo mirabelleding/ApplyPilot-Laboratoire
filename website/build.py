@@ -232,22 +232,37 @@ def navigation(
             if document.source == "README.md"
             else document.title
         )
-        state = (
-            ' class="selected" aria-current="page"' if active else ""
+        headings = document.headings
+
+        if headings and headings[0].level == 1:
+            headings = headings[1:]
+
+        icon = ("▾" if active else "▸") if headings else ""
+        content = (
+            f'<span class="document-icon" aria-hidden="true">'
+            f'{icon}</span><span>{escape(label)}</span>'
         )
-        icon = "▾" if active else "▸"
-        parts.append(
-            f'<li><a{state} href="{escape(href)}">'
-            f'<span aria-hidden="true">{icon}</span> {escape(label)}</a>'
-        )
+        parts.append("<li>")
 
-        if active:
-            headings = document.headings
-
-            if headings and headings[0].level == 1:
-                headings = headings[1:]
-
-            parts.append(outline(headings))
+        if active and headings:
+            parts.append(
+                '<button type="button" '
+                'class="document-row selected outline-toggle" '
+                'aria-expanded="true" aria-current="page" '
+                'aria-controls="active-outline">'
+                f'{content}</button>'
+                f'<div id="active-outline">{outline(headings)}</div>'
+            )
+        elif active:
+            parts.append(
+                '<span class="document-row selected" '
+                f'aria-current="page">{content}</span>'
+            )
+        else:
+            parts.append(
+                '<a class="document-row" '
+                f'href="{escape(href)}">{content}</a>'
+            )
 
         parts.append("</li>")
 
