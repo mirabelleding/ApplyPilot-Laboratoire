@@ -1,10 +1,3 @@
-"""Resume file helpers.
-
-Supports plain text resumes, PDF inputs, and LaTeX source resumes. The LaTeX
-path is used to derive a text version for LLM stages and to auto-compile a PDF
-when possible.
-"""
-
 from __future__ import annotations
 
 import logging

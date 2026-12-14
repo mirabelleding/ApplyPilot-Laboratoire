@@ -1,5 +1,3 @@
-"""Unit tests for the unified Gmail MCP correspondence mode."""
-
 import base64
 from email.message import EmailMessage
 from unittest.mock import Mock

@@ -1,4 +1,3 @@
-"""Run-scoped cancellation and active agent process coordination."""
 from __future__ import annotations
 
 import signal

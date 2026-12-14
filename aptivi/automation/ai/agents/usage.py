@@ -1,5 +1,3 @@
-"""Normalize agent usage and distinguish exhausted allowances from job failures."""
-
 from __future__ import annotations
 
 import re

@@ -1,9 +1,3 @@
-"""Rich live dashboard for the apply pipeline.
-
-Displays real-time worker status, job progress, and recent events
-in a terminal dashboard using the Rich library.
-"""
-
 import logging
 import threading
 import time

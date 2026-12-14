@@ -1,5 +1,3 @@
-"""Operate Simplify's visible autofill controls through the worker's existing browser."""
-
 from __future__ import annotations
 
 import json

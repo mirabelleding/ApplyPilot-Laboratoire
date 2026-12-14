@@ -1,4 +1,3 @@
-"""Source revision detection for checkouts and installed distributions."""
 import json
 import subprocess
 from importlib.metadata import PackageNotFoundError

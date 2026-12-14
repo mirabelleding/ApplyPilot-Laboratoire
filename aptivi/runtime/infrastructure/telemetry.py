@@ -1,5 +1,3 @@
-"""Persist application execution measurements independently of job state."""
-
 from __future__ import annotations
 
 import logging

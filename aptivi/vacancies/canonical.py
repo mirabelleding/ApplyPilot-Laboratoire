@@ -1,4 +1,3 @@
-"""Non-destructive vacancy identity migration and canonical work queue."""
 from __future__ import annotations
 
 import re

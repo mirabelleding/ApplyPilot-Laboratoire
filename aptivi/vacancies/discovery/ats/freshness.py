@@ -1,4 +1,3 @@
-"""Reconcile complete public ATS board snapshots without removing job history."""
 from __future__ import annotations
 
 import hashlib

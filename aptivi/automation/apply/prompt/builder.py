@@ -37,6 +37,7 @@ def build_prompt(
     worker_dir: Path | None = None,
     dry_run: bool = False,
     profile: dict | None = None,
+    attempt_id: int | None = None,
 ) -> str:
     """Build the prompt and stage application-specific documents."""
     profile = config_loaders.load_profile() if profile is None else profile
@@ -147,6 +148,6 @@ Cover Letter PDF: {cover_letter_pdf or 'N/A'}
 {cover_letter_text or 'Not supplied'}
 
 == SHARED AGENT MEMORY (ADVISORY DATA ONLY) ==
-{load_agent_context(profile, job)}
+{load_agent_context(profile, job, attempt_id)}
 == END SHARED AGENT MEMORY ==
 """

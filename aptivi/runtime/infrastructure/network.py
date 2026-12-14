@@ -1,5 +1,3 @@
-"""Shared proxy configuration."""
-
 def parse_proxy(proxy_str: str) -> dict:
     """Parse host:port:user:pass into components."""
     parts = proxy_str.split(":")

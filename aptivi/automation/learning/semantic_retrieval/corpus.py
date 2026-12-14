@@ -1,4 +1,3 @@
-"""Parse human-authored Markdown without rewriting answer content."""
 from __future__ import annotations
 
 import re

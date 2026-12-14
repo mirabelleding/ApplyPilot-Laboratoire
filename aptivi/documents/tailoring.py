@@ -1,14 +1,3 @@
-"""Resume tailoring: LLM-powered ATS-optimized resume generation per job.
-
-THIS IS THE HEAVIEST REFACTOR. Every piece of personal data -- name, email, phone,
-skills, companies, projects, school -- is loaded at runtime from the user's profile.
-Zero hardcoded personal information.
-
-The LLM returns structured JSON, code assembles the final text. Header (name, contact)
-is always code-injected, never LLM-generated. Each retry starts a fresh conversation
-to avoid apologetic spirals.
-"""
-
 import json
 import logging
 import re

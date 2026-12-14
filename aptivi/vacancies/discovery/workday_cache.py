@@ -1,4 +1,3 @@
-"""Cache successful Workday detail responses by stable listing identity."""
 from __future__ import annotations
 
 import json

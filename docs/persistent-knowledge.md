@@ -87,6 +87,16 @@ its entries. The database maintains issue state. Checking an issue in the
 existing Markdown view can acknowledge resolution, while the interactive
 resolver supports explicit grouping and knowledge updates.
 
+### Experiential Learning
+
+Tracked operational lessons are admitted after outcome finalization.
+A successful originating attempt does not constitute evidence of subsequent
+lesson usefulness. Exact bounded lesson exposures and their evaluable
+outcomes supply the empirical evidence for adaptive selection.
+`SUCCESS_BOOK.md` is a generated diagnostic view, not a knowledge source.
+
+See [Reward-Based Experiential Learning](experiential-learning.md).
+
 ## Recruitment Account Registry
 
 Agents record observed registration, pending verification, and successful login

@@ -15,6 +15,10 @@ from aptivi.automation.apply.execution.scheduling import (
 )
 from aptivi.automation.apply.execution.session import run_job
 from aptivi.automation.apply.outcomes import classify_result
+from aptivi.automation.learning.memory import (
+    begin_agent_experience,
+    finalize_agent_experience,
+)
 from aptivi.interfaces.ui.application import ApplicationDashboard
 from aptivi.runtime.infrastructure import telemetry
 from aptivi.runtime.infrastructure.browser import BASE_CDP_PORT
@@ -144,6 +148,7 @@ def worker_loop(
         chrome_proc = None
 
         try:
+            begin_agent_experience(attempt_id)
             worker_log.info("Launching Chrome")
             dashboard.add_event(f"[W{worker_id}] Launching Chrome...")
             chrome_proc = browser_manager.launch_chrome(
@@ -318,6 +323,8 @@ def worker_loop(
                 attempt_id, status, reason or None,
                 int((time.monotonic() - attempt_start) * 1000),
             )
+
+            finalize_agent_experience(attempt_id)
 
             if chrome_proc:
                 browser_manager.cleanup_worker(worker_id, chrome_proc)

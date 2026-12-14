@@ -22,7 +22,7 @@ Paths are relative to `aptivi/`.
 | `automation/ai/` | Agent protocol adapters, model clients, response parsing, and event normalization |
 | `automation/apply/` | Application management, prompts, outcome policies, and execution |
 | `automation/integrations/` | External services and specialized MCP interfaces |
-| `automation/learning/` | Persistent knowledge, account observations, reflection, and semantic retrieval |
+| `automation/learning/` | Persistent knowledge, account observations, reflection, semantic retrieval, and experiential learning |
 | `runtime/config/` | Runtime paths, environment loading, validated settings, provider selection, configuration loaders and schemas |
 | `runtime/infrastructure/` | Dependency and capability detection, shared process, browser, network, security, provenance, and telemetry services |
 | `interfaces/cli/` | CLI registration, command handlers, and initialization |
@@ -219,7 +219,7 @@ execution, and diagnostic artefacts.
 |---|---|
 | `settings/` | Applicant profile, search configuration, provider settings, and runtime inputs |
 | `db/jobs.db` | Vacancy records, application state, and discovery-related persistence |
-| `db/memory.db` | Operational reflections, lessons, account observations, issues, and the rebuildable answer index |
+| `db/memory.db` | Operational reflections, lessons, experience rewards, lesson exposures and acquisition provenance, account observations, issues, and the rebuildable answer index |
 | `db/telemetry.db` | Run and attempt measurements, agent usage, and source provenance |
 | `learning/` | Human-maintained knowledge and narrative answers; generated operational views |
 | `logs/`, `reviews/` | Run diagnostics, browser output, and optional review artefacts |
@@ -231,7 +231,8 @@ application status; operational memory is not the authority for applicant facts
 or consent; the semantic index is not the authority for narrative answer text.
 
 See [Persistent Knowledge](persistent-knowledge.md) for knowledge authority and
-synchronization semantics.
+synchronization semantics. See [Experiential Learning](experiential-learning.md)
+for the feedback loop between finalized telemetry and advisory lesson selection.
 
 ## Runtime Isolation and Security
 

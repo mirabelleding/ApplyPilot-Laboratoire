@@ -1,4 +1,3 @@
-"""Run logging and ownership regression tests; no browser or agent needed."""
 import logging
 import os
 import subprocess

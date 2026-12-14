@@ -1,12 +1,3 @@
-"""Workday ATS direct API scraper: searches employer career portals.
-
-Scrapes Workday-powered career sites (TD, RBC, NVIDIA, Salesforce, etc.)
-via the undocumented CXS JSON API. Zero LLM, zero browser -- pure HTTP.
-
-Employer registry is loaded from config/employers.yaml instead of being
-hardcoded. Supports sequential search + detail fetching with proxy.
-"""
-
 import json
 import logging
 import re

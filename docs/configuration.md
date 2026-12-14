@@ -74,6 +74,8 @@ APTIVI_TAILOR_RESUME=false
 | `APTIVI_TAILOR_RESUME` | Enable position-specific résumé tailoring. Defaults to `true`. |
 | `APTIVI_GMAIL_ENABLED` | Enable recruitment mailbox integration. Defaults to `false`. |
 | `APTIVI_SIMPLIFY_ENABLED` | Enable Simplify Copilot integration. Defaults to `false`. |
+| `APTIVI_EXPERIENCE_POLICY` | Advisory lesson selection: `frequency`, `posterior_mean`, or `thompson_sampling` (default). |
+| `APTIVI_EXPERIENCE_EFFICIENCY` | Enable secondary context-normalized efficiency ranking. Defaults to `false`. |
 | `APTIVI_WINDOW_SIZE` | Chrome window dimensions in `width,height` format. Defaults to `1024,768`. |
 | `APTIVI_VIEWPORT_SIZE` | Playwright viewport dimensions in `widthxheight` format. Defaults to `1280x900`. |
 | `CHROME_PATH` | Override the browser executable path |

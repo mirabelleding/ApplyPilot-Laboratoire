@@ -1,4 +1,3 @@
-"""Conservative cross-source vacancy identity for public ATS URLs."""
 from __future__ import annotations
 
 import re

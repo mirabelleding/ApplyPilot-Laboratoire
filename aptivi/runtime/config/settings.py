@@ -47,6 +47,29 @@ if _simplify_enabled not in {"true", "false"}:
 
 SIMPLIFY_ENABLED = _simplify_enabled == "true"
 
+EXPERIENCE_POLICY = os.getenv(
+    "APTIVI_EXPERIENCE_POLICY", "thompson_sampling",
+).strip()
+
+if EXPERIENCE_POLICY not in {
+    "frequency", "posterior_mean", "thompson_sampling",
+}:
+    raise ValueError(
+        "APTIVI_EXPERIENCE_POLICY must be frequency, posterior_mean "
+        "or thompson_sampling",
+    )
+
+_experience_efficiency = os.getenv(
+    "APTIVI_EXPERIENCE_EFFICIENCY", "false",
+).strip().lower()
+
+if _experience_efficiency not in {"true", "false"}:
+    raise ValueError(
+        "APTIVI_EXPERIENCE_EFFICIENCY must be true or false",
+    )
+
+EXPERIENCE_EFFICIENCY = _experience_efficiency == "true"
+
 DEFAULTS = {
     "min_score": 7,
     "max_apply_attempts": 3,

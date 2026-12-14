@@ -1,4 +1,3 @@
-"""Translate Codex JSONL messages into normalized events."""
 from __future__ import annotations
 
 import json

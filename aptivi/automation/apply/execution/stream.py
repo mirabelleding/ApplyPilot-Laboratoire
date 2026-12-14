@@ -1,4 +1,3 @@
-"""Apply normalized agent events to one execution attempt."""
 from __future__ import annotations
 
 import json
@@ -189,6 +188,7 @@ class SessionStream:
                 "",
                 "needs_review:tool_call_limit",
                 dry_run=self.dry_run,
+                attempt_id=self.telemetry_attempt_id,
             )
 
             return "needs_review:tool_call_limit"

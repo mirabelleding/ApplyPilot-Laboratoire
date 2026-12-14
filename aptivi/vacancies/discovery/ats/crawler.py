@@ -1,4 +1,3 @@
-"""Shared public job-board API discovery for Greenhouse, Lever and Ashby."""
 from __future__ import annotations
 
 import logging

@@ -34,6 +34,8 @@ introduced throughout the Laboratoire's development.
 - Implemented persistent SQLite vector caching, exact cosine similarity ranking, and lexical fallback.
 - Exposed screening retrieval through a read-only MCP interface.
 - Replaced LLM-driven knowledge consolidation with human-controlled grouping and explicit issue resolution.
+- Introduced reward-based experiential learning with attempt-linked acquisition and exposure provenance, context-conditioned Bayesian inference, Thompson sampling, and optional normalized efficiency ranking.
+- Added a generated success book and idempotent reconciliation against committed execution telemetry.
 
 ### Execution and Reliability
 

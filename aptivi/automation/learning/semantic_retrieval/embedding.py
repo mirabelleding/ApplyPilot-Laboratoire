@@ -1,5 +1,3 @@
-"""Local dense semantic retrieval with lexical fallback."""
-
 from __future__ import annotations
 
 import os

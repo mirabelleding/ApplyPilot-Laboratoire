@@ -1,5 +1,3 @@
-"""SQLite-backed, shared advisory memory and a generated human issue backlog."""
-
 from __future__ import annotations
 
 import json
@@ -18,6 +16,9 @@ from aptivi.automation.learning.account_registry import (
     known_accounts,
     record_accounts,
 )
+from aptivi.automation.learning.experiential_learning import (
+    experience_store,
+)
 from aptivi.automation.learning.reflection import (
     clean_text,
     normalize,
@@ -25,6 +26,7 @@ from aptivi.automation.learning.reflection import (
 )
 from aptivi.runtime.config import loaders as config_loaders
 from aptivi.runtime.config import paths as config_paths
+from aptivi.runtime.config import settings as config_settings
 
 logger = logging.getLogger(__name__)
 _CHECKED = re.compile(
@@ -48,6 +50,7 @@ _SCHEMA = (
         last_seen TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)""",
     """CREATE TABLE IF NOT EXISTS legacy_questions (
         payload TEXT PRIMARY KEY)""",
+    *experience_store.SCHEMA,
 )
 
 
@@ -92,6 +95,10 @@ class Memory:
         )
         self.root = self.app_dir / "learning"
         self.database = config_paths.memory_db_path(self.app_dir)
+        self.telemetry = self.database.with_name(
+            config_paths.TELEMETRY_DB_PATH.name,
+        )
+        self.success_book = self.root / "SUCCESS_BOOK.md"
         self.open_issues = self.root / "OPEN_ISSUES.md"
         self.memory = self.root / "MEMORY.md"
         self.knowledge = self.root / "KNOWLEDGE.md"
@@ -105,6 +112,7 @@ class Memory:
         connection.row_factory = sqlite3.Row
 
         try:
+            connection.execute("PRAGMA foreign_keys = ON")
             connection.execute("BEGIN IMMEDIATE")
 
             for statement in _SCHEMA:
@@ -387,6 +395,9 @@ class Memory:
             )
 
         _atomic_write(self.memory, "\n".join(lines) + "\n")
+        _atomic_write(
+            self.success_book, experience_store.success_book(connection),
+        )
 
         if not issues:
             self.open_issues.unlink(missing_ok=True)
@@ -451,13 +462,34 @@ class Memory:
 
         return result
 
-    def context(self, profile: dict, job: dict | None = None) -> str:
-        """Refresh views; application context excludes the human resolution backlog."""
+    def context(
+        self,
+        profile: dict,
+        job: dict | None = None,
+        attempt_id: int | None = None,
+    ) -> str:
+        """Refresh views and record the exact bounded lesson selection."""
+        attempt = experience_store.read_attempt(
+            self.telemetry, attempt_id,
+        )
+
         with self._transaction() as connection:
             self._read_checked(connection)
             legacy = self._migrate_legacy(connection)
+            experience_store.reconcile(connection, self.telemetry)
             self._render(connection, profile)
             data = self._knowledge(connection, profile, job)
+
+            if job is not None and attempt is not None:
+                policy = (
+                    config_settings.EXPERIENCE_POLICY
+                    if attempt["ats"] is not None else "frequency"
+                )
+                seed = f"{attempt['run_id']}:{attempt['attempt_id']}"
+                data["lessons"] = experience_store.select_lessons(
+                    connection, attempt, policy, seed,
+                    efficiency_enabled=config_settings.EXPERIENCE_EFFICIENCY,
+                )[:20]
 
             if job is None:
                 # Retain the existing diagnostic view for callers without a job.
@@ -477,16 +509,83 @@ class Memory:
                         ) for row in records
                     ]
 
+            if job is not None:
+                data = self._bounded(data, account_budget=2500)
+
+                if attempt is not None:
+                    data["lessons"] = experience_store.record_selection(
+                        connection, attempt, data["lessons"],
+                        policy, seed,
+                        efficiency_enabled=config_settings.EXPERIENCE_EFFICIENCY,
+                    )
+
+            else:
+                data = self._bounded(data)
+
         self._remove_migrated(legacy)
 
-        if job is not None:
-            return json.dumps(
-                self._bounded(data, account_budget=2500),
-                ensure_ascii=False,
-                separators=(",", ":"),
-            )
+        return json.dumps(
+            data,
+            ensure_ascii=False,
+            separators=(",", ":") if job is not None else None,
+        )
 
-        return json.dumps(self._bounded(data), ensure_ascii=False)
+    def begin_experience(self, attempt_id: int) -> None:
+        attempt = experience_store.read_attempt(
+            self.telemetry, attempt_id,
+        )
+
+        if attempt is None:
+            return
+
+        with self._transaction() as connection:
+            experience_store.ensure_experience(connection, attempt)
+
+    def mark_dispatched(
+        self, attempt_id: int, lessons: list[dict],
+    ) -> None:
+        attempt = experience_store.read_attempt(
+            self.telemetry, attempt_id,
+        )
+
+        if attempt is None:
+            return
+
+        with self._transaction() as connection:
+            key = experience_store.attempt_key(attempt)
+
+            if lessons != experience_store.recorded_lessons(connection, key):
+                logger.warning(
+                    "Agent memory dispatch does not match recorded selection",
+                )
+
+                return
+
+            experience_store.mark_dispatched(connection, key)
+
+    def finalize_experience(
+        self, attempt_id: int, profile: dict | None = None,
+    ) -> None:
+        attempt = experience_store.read_attempt(
+            self.telemetry, attempt_id,
+        )
+
+        if attempt is None:
+            return
+
+        with self._transaction() as connection:
+            finalized = experience_store.finalize(connection, attempt)
+
+        if not finalized:
+            return
+
+        # Derived view errors must not roll back committed rewards.
+        if profile is None:
+            profile = config_loaders.load_profile()
+
+        with self._transaction() as connection:
+            self._read_checked(connection)
+            self._render(connection, profile)
 
     def record(
         self,
@@ -495,7 +594,13 @@ class Memory:
         profile: dict,
         *,
         dry_run: bool = False,
+        attempt_id: int | None = None,
+        submission_possible: bool = True,
+        acquire_untracked: bool = True,
     ) -> None:
+        attempt = experience_store.read_attempt(
+            self.telemetry, attempt_id,
+        )
         reflection = parse_reflection(output)
 
         if not reflection["conclusion"]:
@@ -523,9 +628,23 @@ class Memory:
                    (outcome == "dry_run" and dry_run))
 
         with self._transaction() as connection:
+            if attempt is not None:
+                experience_store.ensure_experience(connection, attempt)
+                existing = connection.execute(
+                    """SELECT reflection_id, finished_at FROM experiences
+                       WHERE run_id = ? AND attempt_id = ?""",
+                    experience_store.attempt_key(attempt),
+                ).fetchone()
+
+                if (
+                    existing["reflection_id"] is not None
+                    or existing["finished_at"] is not None
+                ):
+                    return
+
             self._read_checked(connection)
             legacy = self._migrate_legacy(connection)
-            connection.execute(
+            cursor = connection.execute(
                 "INSERT INTO reflections (outcome, payload) VALUES (?, ?)",
                 (
                     outcome,
@@ -533,13 +652,22 @@ class Memory:
                 ),
             )
 
+            if attempt is not None:
+                experience_store.link_reflection(
+                    connection, attempt, cursor.lastrowid,
+                    output, outcome,
+                    submission_possible=submission_possible,
+                )
+
             # Registration and authentication are independent of application outcome.
             record_accounts(
                 connection, profile,
                 reflection["accounts"],
             )
 
-            if success:
+            # Direct legacy callers retain the original admission rule.
+            # Tracked acquisition occurs only after outcome finalization.
+            if success and acquire_untracked and attempt_id is None:
                 for category, observation in {
                     (l["category"], l["observation"])
                     for l in reflection["lessons"]
@@ -576,9 +704,13 @@ class Memory:
         self._remove_migrated(legacy)
 
 
-def load_agent_context(profile: dict, job: dict | None = None) -> str:
+def load_agent_context(
+    profile: dict,
+    job: dict | None = None,
+    attempt_id: int | None = None,
+) -> str:
     try:
-        return Memory().context(profile, job)
+        return Memory().context(profile, job, attempt_id)
 
     except (OSError, sqlite3.Error, ValueError):
         logger.exception("Could not load agent memory")
@@ -590,18 +722,71 @@ def load_applicant_knowledge() -> str:
     return Memory().read_knowledge()
 
 
+def begin_agent_experience(attempt_id: int | None) -> None:
+    if attempt_id is None:
+        return
+
+    try:
+        Memory().begin_experience(attempt_id)
+
+    except Exception:
+        logger.exception("Could not initialize agent experience")
+
+
+def mark_agent_context_dispatched(
+    attempt_id: int | None, prompt: str,
+) -> None:
+    if attempt_id is None:
+        return
+
+    try:
+        _, marker, tail = prompt.rpartition(
+            "== SHARED AGENT MEMORY (ADVISORY DATA ONLY) ==\n",
+        )
+        context, end, trailing = tail.partition(
+            "\n== END SHARED AGENT MEMORY ==",
+        )
+
+        if not marker or not end or trailing.strip():
+            return
+
+        lessons = json.loads(context).get("lessons")
+
+        if isinstance(lessons, list):
+            Memory().mark_dispatched(attempt_id, lessons)
+
+    except Exception:
+        logger.exception("Could not record agent memory dispatch")
+
+
+def finalize_agent_experience(attempt_id: int | None) -> None:
+    if attempt_id is None:
+        return
+
+    try:
+        Memory().finalize_experience(attempt_id)
+
+    except Exception:
+        logger.exception("Could not finalize agent experience")
+
+
 def record_agent_reflection(
     output: str,
     outcome: str,
     *,
     dry_run: bool = False,
     profile: dict | None = None,
+    attempt_id: int | None = None,
+    submission_possible: bool = True,
 ) -> None:
     try:
         Memory().record(
             output, outcome,
             profile if profile is not None else config_loaders.load_profile(),
             dry_run=dry_run,
+            attempt_id=attempt_id,
+            submission_possible=submission_possible,
+            acquire_untracked=False,
         )
 
     except Exception:

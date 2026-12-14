@@ -1,4 +1,3 @@
-"""Human-controlled grouping and verbatim applicant knowledge resolution."""
 from __future__ import annotations
 
 import difflib

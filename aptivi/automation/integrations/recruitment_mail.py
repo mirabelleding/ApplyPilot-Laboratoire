@@ -1,4 +1,3 @@
-"""Scoped recruitment email diagnostics. Never retrieve message bodies or secrets."""
 from __future__ import annotations
 
 import json

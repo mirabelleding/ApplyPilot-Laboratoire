@@ -1,4 +1,3 @@
-"""Validate configuration without changing user-provided values or exposing secrets."""
 from __future__ import annotations
 
 from typing import Annotated, Any, Literal

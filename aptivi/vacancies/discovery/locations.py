@@ -1,4 +1,3 @@
-"""Conservative geographic filtering for public board metadata (not legal eligibility)."""
 import re
 
 _ALIASES = {

@@ -1,8 +1,3 @@
-"""Conservative, process-local request budgets for vacancy discovery.
-
-A budget is shared by concurrent callers to one provider. A 429 which cannot
-be retried within the configured budget defers that provider for this run.
-"""
 from __future__ import annotations
 
 import logging

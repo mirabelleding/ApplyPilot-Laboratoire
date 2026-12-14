@@ -1,4 +1,3 @@
-"""Track provider failures which JobSpy reports only through logging."""
 from __future__ import annotations
 
 import logging

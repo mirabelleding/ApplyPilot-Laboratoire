@@ -1,7 +1,3 @@
-"""Local safeguards for sensitive application artefacts and diagnostic logs.
-
-These helpers are not a sandbox or a complete PII-redaction system.
-"""
 from __future__ import annotations
 
 import json

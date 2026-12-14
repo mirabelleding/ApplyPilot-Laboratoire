@@ -1,16 +1,3 @@
-"""Resume and cover letter validation: banned words, fabrication detection, structural checks.
-
-All validation is profile-driven -- no hardcoded personal data. The validator receives
-a profile dict (from aptivi.runtime.config.loaders.load_profile()) and validates against the user's
-actual skills, companies, projects, and school.
-
-Validation modes
-----------------
-strict  -- banned words = hard errors that trigger retries (original behavior)
-normal  -- banned words = warnings only; fabrication/structure = errors (default)
-lenient -- banned words ignored; only fabrication and required structure checked
-"""
-
 import logging
 import re
 

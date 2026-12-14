@@ -124,7 +124,7 @@ def test_packaged_configs_validate():
     from aptivi.runtime.config import paths as config_paths
     from aptivi.runtime.config import settings as config_settings
 
-    root = Path(__file__).resolve().parents[1]
+    root = Path(__file__).resolve().parents[2]
     profile = json.loads(
         (root / "examples/profile.example.json").read_text(encoding="utf-8"),
     )

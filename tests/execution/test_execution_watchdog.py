@@ -286,4 +286,6 @@ def test_session_returns_review_on_timeout(
     assert "submission_uncertain=True" in caplog.text
     assert reason in caplog.text
     finish.assert_called_once_with(None, 0, normal_exit=False)
-    reflection.assert_called_once_with("", result, dry_run=True)
+    reflection.assert_called_once_with(
+        "", result, dry_run=True, attempt_id=None,
+    )

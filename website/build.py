@@ -5,8 +5,6 @@
 #     "beautifulsoup4==4.14.3",
 # ]
 # ///
-"""Build the public documentation website from repository Markdown sources."""
-
 import argparse
 import json
 import posixpath

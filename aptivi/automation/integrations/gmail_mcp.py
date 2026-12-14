@@ -1,5 +1,3 @@
-"""Read-only Gmail MCP with application and supervised correspondence modes."""
-
 from __future__ import annotations
 
 import argparse

@@ -1,4 +1,3 @@
-"""Employer identity and reversible exclusion of canonical vacancies."""
 from __future__ import annotations
 
 import re

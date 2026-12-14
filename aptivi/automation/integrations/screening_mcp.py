@@ -1,4 +1,3 @@
-"""Read-only access to approved screening answers; never writes to a browser."""
 import os
 import sqlite3
 

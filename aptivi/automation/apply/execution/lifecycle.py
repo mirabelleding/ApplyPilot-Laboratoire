@@ -1,4 +1,3 @@
-"""Run-scoped diagnostics and exclusive application execution."""
 from __future__ import annotations
 
 import errno

@@ -1,12 +1,3 @@
-"""JobSpy-based job discovery: searches Indeed, LinkedIn, Glassdoor, ZipRecruiter.
-
-Uses python-jobspy to scrape multiple job boards, deduplicates results,
-parses salary ranges, and stores everything in the Aptivi database.
-
-Search queries, locations, and filtering rules are loaded from the user's
-search configuration YAML (searches.yaml) rather than being hardcoded.
-"""
-
 import logging
 import re
 import sqlite3

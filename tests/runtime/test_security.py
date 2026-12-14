@@ -1,4 +1,3 @@
-"""Local artefact protection and best-effort credential redaction."""
 import json
 import os
 import stat

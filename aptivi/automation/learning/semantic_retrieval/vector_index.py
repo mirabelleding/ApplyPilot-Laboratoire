@@ -1,4 +1,3 @@
-"""Rebuildable SQLite cache; the Markdown remains authoritative."""
 from __future__ import annotations
 
 import sqlite3

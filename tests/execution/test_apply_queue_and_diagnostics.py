@@ -1,4 +1,3 @@
-"""Regressions for queue acquisition and explicit diagnostic exports."""
 from pathlib import Path
 
 import pytest

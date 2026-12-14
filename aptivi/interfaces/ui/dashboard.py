@@ -1,13 +1,3 @@
-"""Aptivi HTML Dashboard Generator.
-
-Generates a self-contained HTML dashboard with:
-  - Summary stats (total, enriched, scored, high-fit)
-  - Score distribution bar chart
-  - Jobs-by-source breakdown
-  - Filterable job cards grouped by score
-  - Client-side search and score filtering
-"""
-
 from __future__ import annotations
 
 import os

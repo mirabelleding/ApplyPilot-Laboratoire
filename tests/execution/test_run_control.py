@@ -1,4 +1,3 @@
-"""Run-scoped process ownership, quota exhaustion and signal lifecycle."""
 import signal
 from concurrent.futures import ThreadPoolExecutor
 from types import SimpleNamespace

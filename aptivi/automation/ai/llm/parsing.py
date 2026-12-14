@@ -1,4 +1,3 @@
-"""LLM JSON decoding with explicit scraping and document recovery policies."""
 import json
 import re
 

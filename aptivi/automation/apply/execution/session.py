@@ -22,7 +22,10 @@ from aptivi.automation.apply.execution.watchdog import (
     ExecutionWatchdog,
 )
 from aptivi.automation.apply.prompt import builder as prompt_mod
-from aptivi.automation.learning.memory import record_agent_reflection
+from aptivi.automation.learning.memory import (
+    mark_agent_context_dispatched,
+    record_agent_reflection,
+)
 from aptivi.interfaces.ui.application import ApplicationDashboard
 from aptivi.runtime.config import loaders as config_loaders
 from aptivi.runtime.config import paths as config_paths
@@ -62,7 +65,10 @@ def run_job(
     if dashboard is None:
         dashboard = ApplicationDashboard(model=model)
         dashboard.init_worker(worker_id)
-    prepared = _prepare_session(job, port, worker_id, model, dry_run, save_page, log_dir, agent, dashboard)
+    prepared = _prepare_session(
+        job, port, worker_id, model, dry_run, save_page, log_dir,
+        agent, dashboard, telemetry_attempt_id,
+    )
     worker_dir = prepared.worker_dir
     profile = prepared.profile
     secrets = prepared.secrets
@@ -117,6 +123,10 @@ def run_job(
         try:
             proc.stdin.write(agent_prompt)
             proc.stdin.close()
+            mark_agent_context_dispatched(
+                telemetry_attempt_id, agent_prompt,
+            )
+
         except BrokenPipeError:
             # A backend can exit before reading stdin. Still consume its
             # diagnostic stream to distinguish quota exhaustion from errors.
@@ -152,7 +162,11 @@ def run_job(
             proc = None
 
         if returncode and returncode < 0 and not control.quota_exhausted.is_set():
-            record_agent_reflection("", "skipped", dry_run=dry_run)
+            record_agent_reflection(
+                "", "skipped",
+                dry_run=dry_run,
+                attempt_id=telemetry_attempt_id,
+            )
 
             return "skipped", int((time.monotonic() - start) * 1000)
 
@@ -232,7 +246,10 @@ class PreparedSession:
     log_header: str
 
 
-def _prepare_session(job, port, worker_id, model, dry_run, save_page, log_dir, agent, dashboard):
+def _prepare_session(
+    job, port, worker_id, model, dry_run, save_page, log_dir,
+    agent, dashboard, attempt_id=None,
+):
     resume_path = job.get("tailored_resume_path")
     txt_path = Path(resume_path).with_suffix(".txt") if resume_path else None
     resume_text = ""
@@ -251,6 +268,7 @@ def _prepare_session(job, port, worker_id, model, dry_run, save_page, log_dir, a
         save_page=save_page,
         dry_run=dry_run,
         profile=profile,
+        attempt_id=attempt_id,
     )
 
     backend = get_agent_backend(agent, model=model)
@@ -345,6 +363,8 @@ def _resolve_result(stream, control, prompt_dispatched, start, worker_id, job, p
             stream.final_message, result,
             dry_run=dry_run,
             profile=profile,
+            attempt_id=stream.telemetry_attempt_id,
+            submission_possible=stream.submission_possible,
         )
 
         return result, duration_ms
@@ -372,6 +392,7 @@ def _resolve_result(stream, control, prompt_dispatched, start, worker_id, job, p
         "failed:no_result_line",
         dry_run=dry_run,
         profile=profile,
+        attempt_id=stream.telemetry_attempt_id,
     )
 
     return "failed:no_result_line", duration_ms
@@ -415,7 +436,11 @@ def _execution_error(
             status="needs_review",
             last_action=reason,
         )
-        record_agent_reflection("", result, dry_run=dry_run)
+        record_agent_reflection(
+            "", result,
+            dry_run=dry_run,
+            attempt_id=stream.telemetry_attempt_id,
+        )
 
         return result, duration_ms
 
@@ -435,6 +460,7 @@ def _execution_error(
         "",
         "needs_review:execution_error",
         dry_run=dry_run,
+        attempt_id=stream.telemetry_attempt_id,
     )
 
     return "needs_review:execution_error", duration_ms

@@ -1,10 +1,3 @@
-"""Cover letter generation: LLM-powered, profile-driven, with validation.
-
-Generates concise, engineering-voice cover letters tailored to specific job
-postings. All personal data (name, skills, achievements) comes from the user's
-profile at runtime. No hardcoded personal information.
-"""
-
 import logging
 import re
 import time

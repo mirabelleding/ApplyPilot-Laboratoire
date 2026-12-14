@@ -1,4 +1,3 @@
-"""Cross-platform process termination."""
 import logging
 import platform
 import subprocess

@@ -1,4 +1,3 @@
-"""Lever public Postings API discovery."""
 from aptivi.vacancies.discovery.ats.crawler import (
     fetch_json,
     normalized_job,

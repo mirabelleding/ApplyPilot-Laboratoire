@@ -1,4 +1,3 @@
-"""Resolve the revision of the running source, not the latest remote commit."""
 from __future__ import annotations
 
 import json

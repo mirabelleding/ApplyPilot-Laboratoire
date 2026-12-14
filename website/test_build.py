@@ -5,8 +5,6 @@
 #     "beautifulsoup4==4.14.3",
 # ]
 # ///
-"""Regression tests for the independent documentation website builder."""
-
 import json
 import tempfile
 import unittest

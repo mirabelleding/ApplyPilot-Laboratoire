@@ -1,4 +1,3 @@
-"""Cross-platform browser discovery."""
 import os
 import platform
 import shutil

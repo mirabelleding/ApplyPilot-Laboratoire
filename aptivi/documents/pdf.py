@@ -1,10 +1,3 @@
-"""Text-to-PDF conversion for tailored resumes and cover letters.
-
-Parses the structured text resume format, renders via an HTML/CSS template,
-and exports to PDF using headless Chromium via Playwright. If the source file
-is LaTeX, it is compiled directly with a local LaTeX engine.
-"""
-
 import logging
 from pathlib import Path
 

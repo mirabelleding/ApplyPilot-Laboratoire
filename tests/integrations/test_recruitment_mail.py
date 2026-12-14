@@ -1,4 +1,3 @@
-"""Regression coverage for metadata-only email diagnostics and employer claims."""
 import json
 import sqlite3
 from unittest.mock import Mock

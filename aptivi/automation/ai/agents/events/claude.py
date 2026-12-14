@@ -1,4 +1,3 @@
-"""Translate Claude stream-json messages into normalized events."""
 from __future__ import annotations
 
 from collections.abc import Iterator

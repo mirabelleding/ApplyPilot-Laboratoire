@@ -1,4 +1,3 @@
-"""Regression tests for the integration paths, without live provider requests."""
 import logging
 import sqlite3
 from types import SimpleNamespace

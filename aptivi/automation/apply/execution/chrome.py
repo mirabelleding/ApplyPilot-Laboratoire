@@ -1,9 +1,3 @@
-"""Chrome lifecycle management for apply workers.
-
-Handles launching an isolated Chrome instance with remote debugging,
-worker profile setup/cloning, and cross-platform process cleanup.
-"""
-
 import json
 import logging
 import platform

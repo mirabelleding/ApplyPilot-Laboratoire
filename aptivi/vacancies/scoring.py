@@ -1,10 +1,3 @@
-"""Job fit scoring: LLM-powered evaluation of candidate-job match quality.
-
-Scores jobs on a 1-10 scale by comparing the user's resume against each
-job description. All personal data is loaded at runtime from the user's
-profile and resume file.
-"""
-
 import logging
 import math
 import re

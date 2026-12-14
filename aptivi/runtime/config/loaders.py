@@ -1,4 +1,3 @@
-"""Load and validate user and packaged configuration."""
 import re
 
 from aptivi.runtime.config import paths as config_paths

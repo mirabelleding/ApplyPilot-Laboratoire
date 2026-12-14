@@ -1,5 +1,3 @@
-"""Expose deterministic Simplify autofill to the current application agent."""
-
 from __future__ import annotations
 
 import argparse

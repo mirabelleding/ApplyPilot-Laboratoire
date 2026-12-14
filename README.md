@@ -21,7 +21,8 @@ The framework separates vacancy acquisition, application preparation, and browse
 ### Architectural Foundations
 
 - **Hybrid execution architecture** — Integration of agentic reasoning with deterministic computational and browser automation mechanisms.
-- **Persistent learning** — Shared operational knowledge, structured agent reflection, and human-controlled knowledge resolution.
+- **Persistent knowledge** — Structured agent reflection, shared advisory observations, and human-controlled knowledge resolution.
+- **Experiential learning** — Cross-agent experiential learning through deterministic reward evaluation, contextual experience selection, and empirical estimation of operational utility, without modifying underlying model parameters.
 - **Semantic retrieval** — Pretrained neural representations and retrieval-augmented screening with verbatim reuse of human-authored responses.
 - **Vacancy intelligence** — Multi-source discovery, canonical deduplication, availability tracking, and bidirectional job-fit evaluation.
 - **Execution orchestration** — Concurrent workers, transactional vacancy acquisition, provider-level scheduling, suspend-aware execution constraints, and reason-based outcome classification.
@@ -170,7 +171,7 @@ classification.
 
 See [Architecture](docs/architecture.md) for package responsibilities and execution boundaries, and [Execution and Diagnostics](docs/execution.md) for outcome classification, retry policies and monitoring.
 
-## Applicant Knowledge and Semantic Retrieval
+## Persistent Knowledge and Learning
 
 Application workers share persistent operational memory and applicant knowledge. The human-maintained knowledge sources and generated memory views have distinct authority.
 
@@ -181,7 +182,8 @@ Application workers share persistent operational memory and applicant knowledge.
 | `learning/EXPERIENCE_ANSWERS.md` | Human-authored narrative question-answer pairs. |
 | `learning/MEMORY.md` | Generated advisory lessons and account observations. |
 | `learning/OPEN_ISSUES.md` | Generated backlog of unresolved issues. |
-| `db/memory.db` | Persistent reflections, lessons, account observations, issues and rebuildable retrieval index. |
+| `learning/SUCCESS_BOOK.md` | Generated index of successful, evaluable experiences and acquired lessons. |
+| `db/memory.db` | Reflections, lessons, experience rewards, exposure and acquisition provenance, accounts, issues and rebuildable retrieval index. |
 
 ### Retrieval-Augmented Screening
 
@@ -200,7 +202,30 @@ aptivi --agent-resolve
 
 Knowledge resolution is human-controlled: issue grouping, response authoring and closure are reviewed without LLM rewriting or automatic issue closure.
 
-See See [Persistent Knowledge and Agent Learning](docs/persistent-knowledge.md). and [Dense Semantic Retrieval](docs/dense-semantic-retrieval.md).
+See [Persistent Knowledge](docs/persistent-knowledge.md) and [Dense Semantic Retrieval](docs/dense-semantic-retrieval.md).
+
+### Reward-Based Experiential Learning
+
+Operational lessons originate in structured agent reflections. Finalized
+execution telemetry supplies deterministic binary rewards for evaluable
+attempts; unresolved authorization, verification, eligibility, and uncertain
+submission outcomes are not treated as failures. Acquisition provenance is
+distinct from subsequent lesson exposure.
+
+A context-conditioned Beta–Bernoulli estimator models success following
+lesson exposure. Frequency-based selection, posterior-mean ranking, and
+Thompson sampling are available within the existing prompt budget. Optional
+context-normalized efficiency ranking considers duration, token expenditure,
+and tool calls without treating missing measurements as zero.
+
+The subsystem learns an external selection policy shared across execution
+backends. It does not modify model parameters, replay raw execution logs,
+or establish causal lesson effectiveness. No additional LLM inference is
+required.
+
+See [Reward-Based Experiential Learning](docs/experiential-learning.md)
+for the reward formulation, statistical assumptions, persistence semantics,
+configuration, and limitations.
 
 ## Execution Telemetry
 
@@ -265,6 +290,7 @@ See [Configuration](docs/configuration.md) and [CLI Reference](docs/cli-referenc
 | [Optional Integrations](docs/integrations.md) | [Persistent Knowledge](docs/persistent-knowledge.md) |
 | [Security and Privacy](docs/SECURITY.md) | [Dense Semantic Retrieval](docs/dense-semantic-retrieval.md) |
 | | [Execution and Diagnostics](docs/execution.md) |
+| | [Reward-Based Experiential Learning](docs/experiential-learning.md) |
 
 
 ## Design Principles

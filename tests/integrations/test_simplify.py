@@ -1,5 +1,3 @@
-"""Synthetic browser tests: no employer sites or actual application data."""
-
 import shutil
 from unittest.mock import MagicMock, Mock
 

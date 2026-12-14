@@ -1,5 +1,3 @@
-"""Account observations, scoped to the configured portal identity."""
-
 from __future__ import annotations
 
 import hashlib

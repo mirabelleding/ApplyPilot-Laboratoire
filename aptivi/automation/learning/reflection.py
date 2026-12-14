@@ -1,5 +1,3 @@
-"""Bounded, structured end-of-application observations."""
-
 from __future__ import annotations
 
 import json

@@ -188,6 +188,12 @@ Recorded measurements include application outcomes, execution duration,
 browser tool calls, model usage, reasoning tokens when available, and
 provider-reported costs.
 
+Experiential learning references committed attempt measurements using the
+run and attempt identifiers. Rewards and lesson exposures are persisted in
+`memory.db`, not in the vacancy state or telemetry database. See
+[Experiential Learning](experiential-learning.md) for evaluability and
+reconciliation semantics.
+
 ### Token Economics
 
 The live application dashboard displays cumulative model usage across
