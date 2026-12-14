@@ -68,7 +68,7 @@ CREATE VIEW IF NOT EXISTS attempt_usage AS
 SELECT
     a.*,
     r.agent, r.model, r.reasoning_effort, r.git_version,
-    r.dry_run, r.simplify_enabled,
+    r.workers, r.dry_run, r.simplify_enabled,
     CASE WHEN a.incomplete_usage_reports = 0
          THEN a.input_tokens - a.cached_input_tokens END AS uncached_input_tokens,
     CASE WHEN a.incomplete_usage_reports = 0
@@ -133,6 +133,19 @@ def initialize() -> None:
         # Replace only the outdated view, atomically; raw UTC records are untouched.
         with conn:
             conn.execute("BEGIN IMMEDIATE")
+            columns = {
+                row[1]
+                for row in conn.execute(
+                    "PRAGMA table_info(attempt_usage)",
+                )
+            }
+
+            if "workers" not in columns:
+                conn.execute("DROP VIEW attempt_usage")
+                conn.execute(_SCHEMA[
+                    _SCHEMA.index("CREATE VIEW IF NOT EXISTS attempt_usage AS"):
+                    _SCHEMA.index("CREATE VIEW IF NOT EXISTS run_usage AS")
+                ].strip())
             view_sql = conn.execute(
                 "SELECT sql FROM sqlite_master WHERE type = 'view' AND name = 'run_usage'"
             ).fetchone()[0]
