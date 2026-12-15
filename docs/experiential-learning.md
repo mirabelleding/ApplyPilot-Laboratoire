@@ -93,7 +93,7 @@ callers without attempt provenance retain their existing admission semantics.
 
 ## Reward Formulation and Outcome Evaluability
 
-For an attempt \(i\), define the primary reward
+For an attempt $i$, define the primary reward
 
 $$
 R_i = \begin{cases}
@@ -163,7 +163,7 @@ identifier. The effective policy is retained in the experience record.
 
 ## Bayesian Posterior Estimation
 
-For lesson \(l\) and context \(c\), let \(x_{i,l}=1\) denote recorded dispatch
+For lesson $l$ and context $c$, let $x_{i,l}=1$ denote recorded dispatch
 of that lesson. The exposure counts exclude unevaluable outcomes:
 
 $$
@@ -175,10 +175,10 @@ $$
 Under a Beta–Bernoulli marginal model with a uniform prior,
 
 $$
-\theta_{l,c}\sim\operatorname{Beta}(1,1),
+\theta_{l,c}\sim\mathrm{Beta}(1,1),
 \qquad
 \theta_{l,c}\mid\mathcal D\sim
-\operatorname{Beta}(\alpha_{l,c},\beta_{l,c}),
+\mathrm{Beta}(\alpha_{l,c},\beta_{l,c}),
 $$
 
 where
@@ -190,12 +190,12 @@ $$
 The posterior mean and variance are
 
 $$
-\operatorname{E}[\theta_{l,c}\mid\mathcal D]
+\mathrm{E}[\theta_{l,c}\mid\mathcal D]
 =\frac{\alpha_{l,c}}{\alpha_{l,c}+\beta_{l,c}},
 $$
 
 $$
-\operatorname{Var}[\theta_{l,c}\mid\mathcal D]
+\mathrm{Var}[\theta_{l,c}\mid\mathcal D]
 =\frac{\alpha_{l,c}\beta_{l,c}}
 {(\alpha_{l,c}+\beta_{l,c})^2(\alpha_{l,c}+\beta_{l,c}+1)}.
 $$
@@ -220,7 +220,7 @@ For Thompson sampling,
 
 $$
 \widetilde\theta_{l,c}\sim
-\operatorname{Beta}(\alpha_{l,c},\beta_{l,c}),
+\mathrm{Beta}(\alpha_{l,c},\beta_{l,c}),
 \qquad S(l,c)=\widetilde\theta_{l,c}.
 $$
 
@@ -247,7 +247,7 @@ Binary submission effectiveness remains the primary objective. Additional
 metrics are computed separately for successful evaluable attempts and are
 not fed into the Bernoulli posterior.
 
-For a nonnegative measurement \(m_i\), let \(\widetilde m_{c'}\) be the median
+For a nonnegative measurement $m_i$, let $\widetilde m_{c'}$ be the median
 of available measurements among up to 200 prior successful experiences in
 the efficiency context
 
@@ -386,7 +386,7 @@ stronger estimate of incremental utility.
 ### Event- and Trajectory-Based Learning (Potential Extension)
 
 Raw logs remain diagnostic evidence and are not mined by this implementation.
-A complementary acquisition mechanism could analyse structured execution events
+A complementary acquisition mechanism could analyze structured execution events
 rather than rely on an agent to recognize and report useful behaviour. Examples
 include repeated failed tool operations, stale-reference recovery, redundant
 navigation, and successful validation sequences.

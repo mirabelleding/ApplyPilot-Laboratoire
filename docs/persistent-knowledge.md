@@ -13,7 +13,7 @@ knowledge; it does not involve model training, fine-tuning, or parameter updates
 
 Human-maintained sources and generated views reside in `~/.aptivi/learning/`.
 
-| Artefact | Authority and responsibility |
+| Artifact | Authority and responsibility |
 |---|---|
 | `settings/profile.json` | Structured applicant facts, preferences, and permissions |
 | `learning/KNOWLEDGE.md` | Human-confirmed factual clarifications and preferences; included in application context |
@@ -95,7 +95,7 @@ lesson usefulness. Exact bounded lesson exposures and their evaluable
 outcomes supply the empirical evidence for adaptive selection.
 `SUCCESS_BOOK.md` is a generated diagnostic view, not a knowledge source.
 
-See [Reward-Based Experiential Learning](experiential-learning.md).
+See [Reward-Based Experiential Learning](https://mirabelleding.github.io/Aptivi-Laboratoire/docs/experiential-learning.html).
 
 ## Recruitment Account Registry
 
@@ -186,7 +186,7 @@ additional disclosures.
 Candidate selection and field entry remain agent-mediated. Verbatim reuse is a
 prompt-level policy, not a deterministic browser-fill guarantee.
 
-See [Dense Semantic Retrieval](dense-semantic-retrieval.md) for corpus parsing,
+See [Dense Semantic Retrieval](https://mirabelleding.github.io/Aptivi-Laboratoire/docs/dense-semantic-retrieval.html) for corpus parsing,
 pretrained representations, mathematical formulation, persistent vector indexing,
 lexical fallback, configuration, and retrieval evaluation.
 
@@ -232,5 +232,5 @@ configured application agent during execution.
 Do not store credentials or other secrets in knowledge or narrative sources.
 Generated views and SQLite databases may contain personal information; local
 storage is not equivalent to encryption or complete processing isolation.
-See [Security and Privacy](SECURITY.md) for data-handling requirements and trust
+See [Security and Privacy](https://mirabelleding.github.io/Aptivi-Laboratoire/docs/SECURITY.html) for data-handling requirements and trust
 boundaries.

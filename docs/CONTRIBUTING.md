@@ -21,7 +21,7 @@ uv run --no-sync aptivi --version
 
 On platforms where Playwright's system dependencies are already available, installation with `--only-shell chromium` is sufficient.
 
-JobSpy is optional for development. Refer to the [installation documentation](../README.md#installation) for dependency considerations.
+JobSpy is optional for development. Refer to the [installation documentation](https://mirabelleding.github.io/Aptivi-Laboratoire/#installation) for dependency considerations.
 
 The console entry point is `aptivi`.
 
@@ -33,7 +33,7 @@ uv lock
 
 ## Engineering Guidelines
 
-Contributions should follow the project's [Design Principles](../README.md#design-principles)
+Contributions should follow the project's [Design Principles](https://mirabelleding.github.io/Aptivi-Laboratoire/#design-principles)
 and preserve its architectural separation of responsibilities.
 
 - **Abstraction and composition** — Generalize recurring behaviour through reusable interfaces and composable components. Avoid introducing abstractions without a corresponding implementation requirement.
@@ -84,13 +84,13 @@ Refer to the engineering documentation for component responsibilities, execution
 
 | Documentation | Scope |
 |---|---|
-| [Architecture](architecture.md) | Package organization, component responsibilities and orchestration layers |
-| [Pipeline Reference](pipeline.md) | Vacancy acquisition, enrichment, scoring and application preparation |
-| [Execution and Diagnostics](execution.md) | Scheduling, execution lifecycle, outcome classification and telemetry |
-| [Persistent Knowledge](persistent-knowledge.md) | Knowledge authority, operational memory and human-controlled resolution |
-| [Dense Semantic Retrieval](dense-semantic-retrieval.md) | Neural representations, similarity search and persistent vector indexing |
-| [Optional Integrations](integrations.md) | External services and specialized execution mechanisms |
-| [Configuration](configuration.md) | Configuration schemas, provider settings and runtime parameters |
+| [Architecture](https://mirabelleding.github.io/Aptivi-Laboratoire/docs/architecture.html) | Package organization, component responsibilities and orchestration layers |
+| [Pipeline Reference](https://mirabelleding.github.io/Aptivi-Laboratoire/docs/pipeline.html) | Vacancy acquisition, enrichment, scoring and application preparation |
+| [Execution and Diagnostics](https://mirabelleding.github.io/Aptivi-Laboratoire/docs/execution.html) | Scheduling, execution lifecycle, outcome classification and telemetry |
+| [Persistent Knowledge](https://mirabelleding.github.io/Aptivi-Laboratoire/docs/persistent-knowledge.html) | Knowledge authority, operational memory and human-controlled resolution |
+| [Dense Semantic Retrieval](https://mirabelleding.github.io/Aptivi-Laboratoire/docs/dense-semantic-retrieval.html) | Neural representations, similarity search and persistent vector indexing |
+| [Optional Integrations](https://mirabelleding.github.io/Aptivi-Laboratoire/docs/integrations.html) | External services and specialized execution mechanisms |
+| [Configuration](https://mirabelleding.github.io/Aptivi-Laboratoire/docs/configuration.html) | Configuration schemas, provider settings and runtime parameters |
 
 Packaged configuration resources reside under `aptivi/runtime/config/resources/`. Changes to configuration should follow the existing validation schemas and include corresponding documentation updates.
 
@@ -108,14 +108,14 @@ Issues and pull requests may be submitted through the [Laboratoire repository](h
 
 ## Security and Privacy
 
-Read [Security and Privacy](SECURITY.md) before modifying components that process applicant information, credentials, browser sessions, persistent knowledge or external service integrations.
+Read [Security and Privacy](https://mirabelleding.github.io/Aptivi-Laboratoire/docs/SECURITY.html) before modifying components that process applicant information, credentials, browser sessions, persistent knowledge or external service integrations.
 
-Do not include personal information, authentication details, unredacted logs or private application artefacts in public issues, pull requests or test fixtures.
+Do not include personal information, authentication details, unredacted logs or private application artifacts in public issues, pull requests or test fixtures.
 
-Report suspected vulnerabilities privately in accordance with the [security reporting guidelines](SECURITY.md#reporting).
+Report suspected vulnerabilities privately in accordance with the [security reporting guidelines](https://mirabelleding.github.io/Aptivi-Laboratoire/docs/SECURITY.html#reporting).
 
 ## License
 
 Contributions are distributed under the project's [AGPL-3.0 License](../LICENSE).
 
-The original project and upstream contributors are acknowledged in the [project README](../README.md#attribution-and-license).
+The original project and upstream contributors are acknowledged in the [project README](https://mirabelleding.github.io/Aptivi-Laboratoire/#attribution-and-license).

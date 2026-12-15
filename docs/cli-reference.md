@@ -104,7 +104,7 @@ Without `--limit`, application attempts are unlimited. Batch execution terminate
 
 Terminal logging is disabled by default. Detailed execution logs remain available under `~/.aptivi/logs/`.
 Diagnostic exports, logs and review screenshots may contain personal data.
-See [Security and Privacy](SECURITY.md) before sharing these artefacts.
+See [Security and Privacy](https://mirabelleding.github.io/Aptivi-Laboratoire/docs/SECURITY.html) before sharing these artifacts.
 
 ### Agent Learning
 
@@ -115,9 +115,9 @@ aptivi --agent-resolve          # Resolve applicant knowledge gaps interactively
 
 The pipeline status includes the number of unresolved agent issues.
 
-Learning data is shared across workers and retained between execution sessions. See [Shared Agent Learning](persistent-knowledge.md).
+Learning data is shared across workers and retained between execution sessions. See [Shared Agent Learning](https://mirabelleding.github.io/Aptivi-Laboratoire/docs/persistent-knowledge.html).
 
-See [Execution and Diagnostics](execution.md#execution-diagnostics) for logs, locks and account context.
+See [Execution and Diagnostics](https://mirabelleding.github.io/Aptivi-Laboratoire/docs/execution.html#execution-diagnostics) for logs, locks and account context.
 
 ### Application Management
 

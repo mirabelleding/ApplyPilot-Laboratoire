@@ -21,17 +21,17 @@ components that do not use the private-file helpers.
 These permissions are not encryption and do not protect data from the same OS
 user, privileged processes, backups, or the services receiving the data. On
 Windows, use appropriate per-user directory ACLs; POSIX mode bits are not an
-equivalent Windows access-control mechanism. Existing files and nested artefacts
+equivalent Windows access-control mechanism. Existing files and nested artifacts
 are not recursively rewritten; review their permissions and remove or restrict
 old exports, logs, credentials and browser copies. Do not place sensitive data in
 version control or shared/cloud-synchronized directories.
 
-| Artefact | Sensitive contents |
+| Artifact | Sensitive contents |
 |---|---|
 | `settings/profile.json`, `settings/.env` | Applicant facts, portal credentials, provider credentials |
 | `resume.*`, `tailored_resumes/`, `cover_letters/` | Personal application documents |
 | `gmail/` | OAuth client credentials and refresh/access tokens |
-| `chrome-workers/`, `apply-workers/` | Browser sessions, cookies, working documents and agent artefacts |
+| `chrome-workers/`, `apply-workers/` | Browser sessions, cookies, working documents and agent artifacts |
 | `logs/`, `reviews/` | Agent messages, diagnostic prompts, page screenshots and application details |
 | `learning/`, `db/` | Applicant knowledge, account observations, vacancy and execution history |
 
@@ -47,7 +47,7 @@ if required. Do not share the file without reviewing and removing personal data.
 Application worker logs redact exact known reusable secrets, including common
 JSON-escaped representations. These safeguards are best-effort, not comprehensive
 PII filtering: transformed, split, unknown or independently logged values may
-remain. Browser logs, screenshots, agent-provider transcripts, tool artefacts
+remain. Browser logs, screenshots, agent-provider transcripts, tool artifacts
 and third-party caches are not comprehensively redacted. Keep them private and
 retain them only as long as necessary. Rotate credentials and revoke exposed
 OAuth tokens if an exposure is suspected.

@@ -31,7 +31,7 @@ not measured improvements in application success or token consumption.
 
 The authoritative corpus is `~/.aptivi/learning/EXPERIENCE_ANSWERS.md`.
 It is human-editable and independent of `KNOWLEDGE.md`, which contains factual
-knowledge and preferences. See [Persistent Knowledge](persistent-knowledge.md)
+knowledge and preferences. See [Persistent Knowledge](https://mirabelleding.github.io/Aptivi-Laboratoire/docs/persistent-knowledge.html)
 for knowledge authority and human-controlled resolution.
 
 ```markdown
@@ -84,7 +84,7 @@ architecture is described in the [model configuration][config].
 | Vocabulary size | 30,522 |
 | Activation | GELU |
 | Sentence representation | CLS-token pooling |
-| Licence | MIT |
+| License | MIT |
 
 ### Contrastive Learning and Embedding Space
 
@@ -100,8 +100,8 @@ inference only.
 [FastEmbed][fastembed] provides the inference interface and executes the ONNX
 model locally on CPU. `LocalEmbeddingEncoder` initializes `TextEmbedding` with
 one inference thread and the application-specific cache directory. FastEmbed
-selects the model artefact for its installed version; the
-[Qdrant quantized ONNX distribution][onnx] is one such artefact. Quantized model
+selects the model artifact for its installed version; the
+[Qdrant quantized ONNX distribution][onnx] is one such artifact. Quantized model
 weights and the `float32` vectors persisted by Laboratoire are distinct
 representations.
 
@@ -117,9 +117,9 @@ prefix. Tokenization, model input length handling, and pooling are delegated
 to FastEmbed. Long inputs may be truncated by the encoder, so the question
 and its material qualifiers should remain concise.
 
-The first dense search may download model artefacts from Hugging Face or
+The first dense search may download model artifacts from Hugging Face or
 another source configured by FastEmbed. Hugging Face is a distribution service
-in this workflow, not a hosted inference provider. Once the required artefacts
+in this workflow, not a hosted inference provider. Once the required artifacts
 are cached, embedding inference does not require an LLM provider, an API key,
 or a network request carrying the applicant's text. An anonymous-download
 rate-limit warning is not a failure if the model downloads successfully.
@@ -171,7 +171,7 @@ s_i=\frac{\mathbf{u}^{\mathsf T}\mathbf{v}_i}
 $$
 
 The implementation uses NumPy dot products and clips numerical excursions to
-$[-1,1]$. Search is exhaustive over the corpus, not approximate nearest-neighbour
+$[-1,1]$. Search is exhaustive over the corpus, not approximate nearest-neighbor
 search. Candidates are ordered by decreasing score, with a stable answer ID
 as the tie-breaker. Exact reference-question matches take precedence and receive
 score 1.0. Otherwise, only positive scores are returned. The default is three
@@ -297,7 +297,7 @@ replacement for reviewing sensitive or consequential application responses.
 Install the optional dependency using `uv sync --all-extras`, or include
 `--extra screening` with the extras required by your setup. For a pip installation,
 include the `screening` extra alongside other selected extras. See the root
-[README](../README.md) for installation instructions. The model cache is
+[README](https://mirabelleding.github.io/Aptivi-Laboratoire/) for installation instructions. The model cache is
 `~/.aptivi/screening-models/` (relative to the configured application root).
 
 In `~/.aptivi/settings/.env`:

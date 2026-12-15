@@ -90,4 +90,4 @@ Application progress, outcomes, and token consumption are displayed through a li
 
 Applications requiring additional information, explicit authorization, or human participation are classified for subsequent review.
 
-See [CLI Reference](cli-reference.md) for stage selection and execution options.
+See [CLI Reference](https://mirabelleding.github.io/Aptivi-Laboratoire/docs/cli-reference.html) for stage selection and execution options.

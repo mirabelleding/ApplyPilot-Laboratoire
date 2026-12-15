@@ -166,7 +166,7 @@ rather than the complete account registry. Account hints are scoped to
 the identified authentication realm, employer, and configured portal
 identity, reducing unnecessary prompt context.
 
-See [Shared Agent Learning](persistent-knowledge.md) for implementation
+See [Shared Agent Learning](https://mirabelleding.github.io/Aptivi-Laboratoire/docs/persistent-knowledge.html) for implementation
 details and knowledge resolution behaviour.
 
 ## Execution Telemetry
@@ -191,7 +191,7 @@ provider-reported costs.
 Experiential learning references committed attempt measurements using the
 run and attempt identifiers. Rewards and lesson exposures are persisted in
 `memory.db`, not in the vacancy state or telemetry database. See
-[Experiential Learning](experiential-learning.md) for evaluability and
+[Experiential Learning](https://mirabelleding.github.io/Aptivi-Laboratoire/docs/experiential-learning.html) for evaluability and
 reconciliation semantics.
 
 ### Token Economics

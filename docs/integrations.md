@@ -31,7 +31,7 @@ for detailed Google Cloud configuration instructions.
 ### Configuration
 
 Ensure Aptivi-Laboratoire is installed with the `gmail` extra.
-See [Installation](../README.md#installation).
+See [Installation](https://mirabelleding.github.io/Aptivi-Laboratoire/#installation).
 
 Configure the recruitment portal credentials in `profile.json`:
 
@@ -111,7 +111,7 @@ When enabled, Simplify Copilot performs initial form completion, while the appli
 ### Configuration
 
 Ensure Aptivi-Laboratoire is installed with the `simplify` extra.
-See [Installation](../README.md#installation).
+See [Installation](https://mirabelleding.github.io/Aptivi-Laboratoire/#installation).
 
 The required MCP dependency is also included in the `gmail` extra.
 

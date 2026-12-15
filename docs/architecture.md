@@ -87,8 +87,8 @@ The aggregate is computed programmatically using configurable weights rather
 than delegated to the model. Document preparation is optional; when résumé
 tailoring is disabled, application execution uses the original résumé.
 
-See [Preparation Pipeline](pipeline.md) for stage semantics and
-[Configuration](configuration.md) for discovery policies and scoring settings.
+See [Preparation Pipeline](https://mirabelleding.github.io/Aptivi-Laboratoire/docs/pipeline.html) for stage semantics and
+[Configuration](https://mirabelleding.github.io/Aptivi-Laboratoire/docs/configuration.html) for discovery policies and scoring settings.
 
 ### Application Execution
 
@@ -180,7 +180,7 @@ Quota exhaustion is a run-level condition rather than an ordinary vacancy
 failure. Claims may be released for later execution; uncertain submission states
 are retained for review rather than automatically retried.
 
-See [Execution and Diagnostics](execution.md) for outcome definitions, retry
+See [Execution and Diagnostics](https://mirabelleding.github.io/Aptivi-Laboratoire/docs/execution.html) for outcome definitions, retry
 policies, execution constraints, and telemetry queries.
 
 ## Hybrid Execution Boundaries
@@ -207,13 +207,13 @@ that the agent selects a compatible answer or enters it verbatim. Similarly,
 programmatic browser control detection does not guarantee that an external
 extension or employer portal completes its intended operation.
 
-See [Dense Semantic Retrieval](dense-semantic-retrieval.md) and
-[Optional Integrations](integrations.md) for implementation details.
+See [Dense Semantic Retrieval](https://mirabelleding.github.io/Aptivi-Laboratoire/docs/dense-semantic-retrieval.html) and
+[Optional Integrations](https://mirabelleding.github.io/Aptivi-Laboratoire/docs/integrations.html) for implementation details.
 
 ## Persistent State
 
 The default runtime directory contains distinct configuration, knowledge,
-execution, and diagnostic artefacts.
+execution, and diagnostic artifacts.
 
 | Location | Responsibility |
 |---|---|
@@ -222,16 +222,16 @@ execution, and diagnostic artefacts.
 | `db/memory.db` | Operational reflections, lessons, experience rewards, lesson exposures and acquisition provenance, account observations, issues, and the rebuildable answer index |
 | `db/telemetry.db` | Run and attempt measurements, agent usage, and source provenance |
 | `learning/` | Human-maintained knowledge and narrative answers; generated operational views |
-| `logs/`, `reviews/` | Run diagnostics, browser output, and optional review artefacts |
-| `apply-workers/`, `chrome-workers/` | Worker-specific execution and browser artefacts |
+| `logs/`, `reviews/` | Run diagnostics, browser output, and optional review artifacts |
+| `apply-workers/`, `chrome-workers/` | Worker-specific execution and browser artifacts |
 
 The separation of application state, knowledge, and telemetry permits different
 persistence and interpretation policies. Telemetry is not the authority for
 application status; operational memory is not the authority for applicant facts
 or consent; the semantic index is not the authority for narrative answer text.
 
-See [Persistent Knowledge](persistent-knowledge.md) for knowledge authority and
-synchronization semantics. See [Experiential Learning](experiential-learning.md)
+See [Persistent Knowledge](https://mirabelleding.github.io/Aptivi-Laboratoire/docs/persistent-knowledge.html) for knowledge authority and
+synchronization semantics. See [Experiential Learning](https://mirabelleding.github.io/Aptivi-Laboratoire/docs/experiential-learning.html)
 for the feedback loop between finalized telemetry and advisory lesson selection.
 
 ## Runtime Isolation and Security
@@ -241,13 +241,7 @@ CDP port is reported rather than treated as evidence that the process belongs
 to the runner. Separate runtime directories alone do not guarantee port or
 browser-profile isolation.
 
-The current agent launchers use broad execution permissions. Prompt policies
-are not a technical sandbox, and externally retrieved content must be treated
-as untrusted. Application execution should use an isolated, least-privilege
-environment with dedicated browser profiles and no unrelated credentials.
-A dry run prevents the intended final submission but can still produce side
-effects such as account registration or saved form state. Review uncertain
-submission states before retrying.
+The current agent launchers use broad execution permissions. Prompt policies impose behavioural rather than programmatically enforced constraints, and externally retrieved content must be treated as untrusted. Application execution should use an isolated, least-privilege environment with dedicated browser profiles and no unrelated credentials. A dry run prevents the intended final submission but can still produce side effects such as account registration or saved form state. Review uncertain submission states before retrying.
 
-See [Security and Privacy](SECURITY.md) for trust boundaries, data handling,
+See [Security and Privacy](https://mirabelleding.github.io/Aptivi-Laboratoire/docs/SECURITY.html) for trust boundaries, data handling,
 and human-verification requirements.
