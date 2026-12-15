@@ -76,8 +76,7 @@ introduced throughout the Laboratoire's development.
 
 ### Removed
 
-- Completely removed the `tailor`, `cover`, and `pdf` stages due to the insufficient quality of LLM-generated narrative content. Document authoring and rendering are outside Aptivi's scope.
-> **Capability does not establish suitability.**
+- Completely removed the `tailor`, `cover`, and `pdf` funcationalities due to the insufficient quality of LLM-generated narrative content. Document authoring and rendering are outside Aptivi's scope. ***(Capability does not establish suitability.)***
 
 - Application execution now consumes applicant-supplied résumés and reuses compatible human-authored narrative answers verbatim. Missing mandatory material requires human resolution.
 - Removed obsolete pipeline stages, CLI options, configuration, and readiness requirements. Existing generated artifacts and historical database records remain intact but are no longer used.
@@ -100,18 +99,17 @@ introduced throughout the Laboratoire's development.
 
 # Historical Release Notes — ApplyPilot
 
-The Laboratoire derives from an unreleased Codex-support branch of a
-fork of [ApplyPilot](https://github.com/Pickle-Pixel/ApplyPilot),
-rather than directly from an upstream release.
+The Laboratoire derives from an unreleased Codex-support branch
+in a fork of [ApplyPilot](https://github.com/Pickle-Pixel/ApplyPilot) authored by [haroldxie](https://github.com/haroldxie), project created by [Pickle-Pixel](https://github.com/Pickle-Pixel).
 
 The inherited Git history includes
 [Codex provider support (`4e685c1`)](https://github.com/mirabelleding/Aptivi-Laboratoire/commit/4e685c1778b3db39b1e24615b15a1b34ca1c86a7)
 and its corresponding
-[unreleased changelog entry (`e51589c`)](https://github.com/mirabelleding/Aptivi-Laboratoire/commit/e51589c5ef50fd9390805fc6be0302b79d6f1bce),
-both dated 2026-07-13 and authored by
-[haroldxie](https://github.com/haroldxie).
+[unreleased changelog entry (`e51589c`)](https://github.com/mirabelleding/Aptivi-Laboratoire/commit/e51589c5ef50fd9390805fc6be0302b79d6f1bce).
 
-The following inherited branch and upstream release notes are retained for historical reference; they do not describe current Aptivi functionality.
+The following inherited branch and upstream release notes are
+retained for historical reference and do not describe the current
+implementation of Aptivi.
 
 ## [Unreleased] — Inherited Codex-support branch
 

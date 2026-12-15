@@ -116,6 +116,6 @@ Report suspected vulnerabilities privately in accordance with the [security repo
 
 ## License
 
-Contributions are distributed under the project's [AGPL-3.0 License](../LICENSE).
-
-The original project and upstream contributors are acknowledged in the [project README](https://mirabelleding.github.io/Aptivi-Laboratoire/#attribution-and-license).
+By submitting a contribution, contributors agree to license their
+contributions under the project's
+[AGPL-3.0 License](https://github.com/mirabelleding/Aptivi-Laboratoire/blob/main/LICENSE).

@@ -318,7 +318,13 @@ architectural complexity.
 
 ## Attribution and License
 
-Derived from an unreleased Codex-support branch of a fork of [ApplyPilot](https://github.com/Pickle-Pixel/ApplyPilot), and independently maintained under MI77-LAB. Upstream and inherited branch attribution and Git history are preserved; see the [historical release notes](https://mirabelleding.github.io/Aptivi-Laboratoire/docs/CHANGELOG.html).
+The Aptivi-Laboratoire is maintained under MI77-LAB and derives from an
+unreleased Codex-support branch of a fork of
+[ApplyPilot](https://github.com/Pickle-Pixel/ApplyPilot).
+
+Upstream attribution and development history are preserved in the
+[historical release notes](https://mirabelleding.github.io/Aptivi-Laboratoire/docs/CHANGELOG.html)
+and Git history.
 
 Licensed under the [GNU Affero General Public License v3.0](LICENSE).
 

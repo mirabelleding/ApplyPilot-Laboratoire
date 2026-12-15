@@ -132,7 +132,7 @@ caffeinate -i aptivi apply
 This does not keep the display awake or prevent every form of sleep
 (e.g. closing a laptop lid or explicitly sleeping the system). Diagnose
 suspension using `pmset -g log` and inspect active assertions using
-`pmset -g assertions`. No global power settings are modified by Aptivi.
+`pmset -g assertions`. *(No global power settings are modified.)*
 
 ### Success Rate
 
