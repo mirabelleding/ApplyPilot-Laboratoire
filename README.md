@@ -12,11 +12,17 @@ An agentic automation framework integrating machine learning, semantic retrieval
 
 ## About the Laboratoire ☕️
 
-The Laboratoire pursues a development direction centred on agent adaptability, execution reliability, computational efficiency, and human–agent interaction.
+The Laboratoire is dedicated to the exploration and development
+of computational architectures for autonomous systems.
 
-Developed around the idea that autonomous systems should evolve through experience, reduce repetitive intervention, and accommodate individual preferences without introducing unnecessary complexity.
+Aptivi provides a practical automation framework through which
+computational methods and agentic mechanisms are implemented,
+evaluated, and refined.
 
-The framework separates vacancy acquisition, application preparation, and browser-driven execution into independently configurable stages. Its execution architecture combines general-purpose agents, specialized integrations, and deterministic computational methods.
+The framework separates vacancy acquisition, application preparation,
+and browser-driven execution into independently configurable stages.
+Its execution architecture combines general-purpose agents, specialized
+integrations, and deterministic computational methods.
 
 ### Architectural Foundations
 
@@ -27,6 +33,8 @@ The framework separates vacancy acquisition, application preparation, and browse
 - **Vacancy intelligence** — Multi-source discovery, canonical deduplication, availability tracking, and bidirectional job-fit evaluation.
 - **Execution orchestration** — Concurrent workers, transactional vacancy acquisition, provider-level scheduling, suspend-aware execution constraints, and reason-based outcome classification.
 - **Computational observability** — Persistent, Git revision-aware telemetry for execution diagnostics, token economics, and empirical performance evaluation.
+
+
 ## Installation
 
 ### Requirements
@@ -34,7 +42,7 @@ The framework separates vacancy acquisition, application preparation, and browse
 | Component | Required for |
 |---|---|
 | Python 3.11+ | Core runtime |
-| LLM provider | Scoring and document generation |
+| LLM provider | Scoring and LLM-assisted extraction |
 | Node.js 18+ | Playwright MCP browser interaction |
 | Chrome/Chromium | Application browser sessions |
 | Claude Code or Codex CLI | Agent-driven application execution |
@@ -86,8 +94,6 @@ The preparation pipeline and application execution are independent orchestration
 flowchart TD
     D[Discover] --> E[Enrich] --> S[Score]
     S --> Q[(Vacancy and application state)]
-    S --> T[Optional document preparation]
-    T --> Q
     Q --> A[Application workers]
     A --> B[Agent reasoning and browser interaction]
     B --> I[Specialized MCP integrations]
@@ -98,7 +104,7 @@ flowchart TD
     O --> M[(Execution telemetry)]
 ```
 
-*Conceptual data flow; not a literal call graph. Document preparation and optional integrations depend on configuration.*
+*Conceptual data flow; not a literal call graph. Optional integrations depend on configuration.*
 
 ### Preparation Pipeline
 
@@ -107,12 +113,11 @@ flowchart TD
 | `discover` | Acquire vacancies from JobSpy, Workday, public ATS APIs and direct career sites; canonicalize duplicate records. |
 | `enrich` | Extract job descriptions using structured data, selectors and LLM-assisted fallback. |
 | `score` | Evaluate suitability and desirability independently and aggregate scores using configured weights. |
-| `tailor` | Adapt résumés within applicant-defined factual and skill constraints. |
-| `cover` | Prepare targeted cover letters. |
-| `pdf` | Render application documents independently of the browser agent. |
 | `apply` | Separate execution command for eligible applications, browser interaction, outcome classification and reflection. |
 
-The original résumé remains available when tailoring is disabled. Unknown posting dates are retained; failed discovery requests do not establish that vacancies are closed. See [Pipeline Reference](https://mirabelleding.github.io/Aptivi-Laboratoire/docs/pipeline.html).
+Application execution uses the applicant-supplied master résumé. Document authoring and rendering are outside Aptivi's scope. Mandatory narrative answers are reused verbatim from human-authored knowledge or held for human resolution.
+
+Unknown posting dates are retained; failed discovery requests do not establish that vacancies are closed. See [Pipeline Reference](https://mirabelleding.github.io/Aptivi-Laboratoire/docs/pipeline.html).
 
 ### Bidirectional Job-Fit Evaluation
 
@@ -281,6 +286,25 @@ aptivi dashboard
 
 See [Configuration](https://mirabelleding.github.io/Aptivi-Laboratoire/docs/configuration.html) and [CLI Reference](https://mirabelleding.github.io/Aptivi-Laboratoire/docs/cli-reference.html) for full configuration and command examples.
 
+
+## Design Philosophy
+
+Aptivi is developed around the principles of agent adaptability,
+execution reliability, computational efficiency, and human–agent
+interaction.
+
+The selection of computational methods should be informed by the nature of the problem, execution reliability, computational cost, and empirical performance. Machine learning and agentic reasoning should be employed where uncertainty, contextual interpretation, or generalization warrants their use, rather than as substitutes for reliable programmatic execution.
+
+> Everything that can be deterministic should be made deterministic. <br>
+> *Capability does not establish suitability.*
+>
+> — mirabelleding
+
+Autonomous systems should evolve through experience, reduce
+repetitive human intervention, and accommodate individual
+preferences without introducing unnecessary computational or
+architectural complexity.
+
 ## Project Resources
 
 | User and Operational Documentation | Engineering Documentation |
@@ -292,19 +316,9 @@ See [Configuration](https://mirabelleding.github.io/Aptivi-Laboratoire/docs/conf
 | | [Execution and Diagnostics](https://mirabelleding.github.io/Aptivi-Laboratoire/docs/execution.html) |
 | | [Reward-Based Experiential Learning](https://mirabelleding.github.io/Aptivi-Laboratoire/docs/experiential-learning.html) |
 
-
-## Design Principles
-
-The selection of computational methods should be informed by the nature of the problem, execution reliability, computational cost, and empirical performance. Machine learning and agentic reasoning should be employed where uncertainty, contextual interpretation, or generalization warrants their use, rather than as substitutes for reliable programmatic execution.
-
-> Everything that can be deterministic should be made deterministic. <br>
-> *Capability does not establish suitability.*
->
-> — mirabelleding
-
 ## Attribution and License
 
-Derived from [ApplyPilot](https://github.com/Pickle-Pixel/ApplyPilot) and maintained under MI77-LAB, with upstream attribution and Git history preserved.
+Derived from an unreleased Codex-support branch of a fork of [ApplyPilot](https://github.com/Pickle-Pixel/ApplyPilot), and independently maintained under MI77-LAB. Upstream and inherited branch attribution and Git history are preserved; see the [historical release notes](https://mirabelleding.github.io/Aptivi-Laboratoire/docs/CHANGELOG.html).
 
 Licensed under the [GNU Affero General Public License v3.0](LICENSE).
 

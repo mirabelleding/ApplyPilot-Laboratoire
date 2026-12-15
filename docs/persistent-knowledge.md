@@ -59,8 +59,8 @@ not establish applicant qualifications, identity, authorization, consent, or
 permissions. Retrieved narrative answers must remain compatible with current
 applicant facts and the question's requirements.
 
-The unresolved-issue backlog and legacy question evidence are not included in
-application context. They remain persisted for human resolution and diagnostics.
+The unresolved-issue backlog is not included in application context.
+It remains persisted for human resolution and diagnostics.
 Only bounded reusable lessons and relevant account hints are supplied to agents.
 
 ## Structured Agent Reflection
@@ -203,9 +203,9 @@ workers before running interactive resolution or manually editing knowledge.
 These checks reduce conflicts but do not establish general multi-process editing
 support or an atomic transaction spanning all Markdown files and SQLite state.
 
-Existing reflections, lessons, issues, legacy evidence, and historical mapping
-tables are retained. Legacy automatic screening mappings are not used by current
-agents; the corresponding migration issue remains available for manual review.
+Existing reflections, lessons, and issues are retained. Historical question
+and mapping tables are left untouched but are not used by current agents.
+Import of obsolete pending-question JSON files is no longer supported.
 
 ## Implementation Reference
 

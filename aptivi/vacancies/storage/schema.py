@@ -15,8 +15,6 @@ def init_db(db_path: Path | str | None = None) -> sqlite3.Connection:
       - Discovery:  url, title, salary, description, location, site, strategy, discovered_at
       - Enrichment: full_description, application_url, detail_scraped_at, detail_error
       - Scoring:    fit_score, score_reasoning, scored_at
-      - Tailoring:  tailored_resume_path, tailored_at, tailor_attempts
-      - Cover:      cover_letter_path, cover_letter_at, cover_attempts
       - Apply:      applied_at, apply_status, apply_error, apply_attempts,
                    agent_id, last_attempted_at, apply_duration_ms, apply_task_id,
                    verification_confidence
@@ -59,16 +57,6 @@ def init_db(db_path: Path | str | None = None) -> sqlite3.Connection:
             score_reasoning       TEXT,
             scored_at             TEXT,
 
-            -- Tailoring stage (resume tailor)
-            tailored_resume_path  TEXT,
-            tailored_at           TEXT,
-            tailor_attempts       INTEGER DEFAULT 0,
-
-            -- Cover letter stage
-            cover_letter_path     TEXT,
-            cover_letter_at       TEXT,
-            cover_attempts        INTEGER DEFAULT 0,
-
             -- Application stage
             applied_at            TEXT,
             apply_status          TEXT,
@@ -85,7 +73,7 @@ def init_db(db_path: Path | str | None = None) -> sqlite3.Connection:
 
     # Run migrations for any columns added after initial schema
     ensure_columns(conn)
-    from aptivi.vacancies.discovery.ats.freshness import init_board_health
+    from aptivi.vacancies.discovery.ats.lifecycle import init_board_health
     init_board_health(conn)
     from aptivi.vacancies.canonical import (
         init_canonical_schema,
@@ -131,14 +119,6 @@ _ALL_COLUMNS: dict[str, str] = {
     "desirability_score": "INTEGER",
     "score_reasoning": "TEXT",
     "scored_at": "TEXT",
-    # Tailoring
-    "tailored_resume_path": "TEXT",
-    "tailored_at": "TEXT",
-    "tailor_attempts": "INTEGER DEFAULT 0",
-    # Cover letter
-    "cover_letter_path": "TEXT",
-    "cover_letter_at": "TEXT",
-    "cover_attempts": "INTEGER DEFAULT 0",
     # Application
     "applied_at": "TEXT",
     "apply_status": "TEXT",

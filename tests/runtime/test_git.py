@@ -4,7 +4,7 @@ from importlib.metadata import PackageNotFoundError
 from types import SimpleNamespace
 
 import pytest
-from aptivi.runtime.infrastructure import provenance
+from aptivi.runtime.infrastructure import git
 
 COMMIT = "a" * 40
 
@@ -15,7 +15,7 @@ def metadata(monkeypatch, data):
 
         return SimpleNamespace(read_text=lambda filename: data)
 
-    monkeypatch.setattr(provenance, "distribution", distribution)
+    monkeypatch.setattr(git, "distribution", distribution)
 
 
 @pytest.mark.parametrize(
@@ -54,19 +54,19 @@ def metadata(monkeypatch, data):
 )
 def test_installed_commit(monkeypatch, data, expected):
     metadata(monkeypatch, data)
-    assert provenance.installed_git_commit() == expected
+    assert git.installed_git_commit() == expected
 
 
 def test_missing_distribution(monkeypatch):
     def missing(name):
         raise PackageNotFoundError(name)
 
-    monkeypatch.setattr(provenance, "distribution", missing)
-    assert provenance.installed_git_commit() is None
+    monkeypatch.setattr(git, "distribution", missing)
+    assert git.installed_git_commit() is None
 
 
 def test_checkout_version(tmp_path):
-    def git(*args):
+    def run_git(*args):
         return subprocess.run(
             ["git", *args],
             cwd=tmp_path,
@@ -75,24 +75,24 @@ def test_checkout_version(tmp_path):
             check=True,
         ).stdout.strip()
 
-    git("init")
-    git("config", "user.email", "test@example.invalid")
-    git("config", "user.name", "Test")
+    run_git("init")
+    run_git("config", "user.email", "test@example.invalid")
+    run_git("config", "user.name", "Test")
     source = tmp_path / "source.py"
     source.write_text("pass\n", encoding="utf-8")
-    git("add", "source.py")
-    git("commit", "-m", "initial")
-    commit = git("rev-parse", "HEAD")
-    assert provenance.checkout_git_version(tmp_path) == commit
+    run_git("add", "source.py")
+    run_git("commit", "-m", "initial")
+    commit = run_git("rev-parse", "HEAD")
+    assert git.checkout_git_version(tmp_path) == commit
     source.write_text("# changed\n", encoding="utf-8")
     assert (
-        provenance.checkout_git_version(tmp_path)
+        git.checkout_git_version(tmp_path)
         == f"{commit}-dirty"
     )
-    git("restore", "source.py")
+    run_git("restore", "source.py")
     (tmp_path / "new.py").touch()
     assert (
-        provenance.checkout_git_version(tmp_path)
+        git.checkout_git_version(tmp_path)
         == f"{commit}-dirty"
     )
 
@@ -103,26 +103,26 @@ def test_source_checkout_precedes_metadata(monkeypatch, tmp_path):
             tmp_path / "aptivi" / "runtime"
             / "infrastructure"
         )
-        / "provenance.py"
+        / "git.py"
     )
-    monkeypatch.setattr(provenance, "__file__", str(source))
+    monkeypatch.setattr(git, "__file__", str(source))
     monkeypatch.setattr(
-        provenance,
+        git,
         "installed_git_commit",
         lambda: COMMIT,
     )
-    assert provenance.git_version() == COMMIT
+    assert git.git_version() == COMMIT
     # A Git worktree has a .git file rather than a directory.
     (tmp_path / ".git").touch()
     monkeypatch.setattr(
-        provenance,
+        git,
         "checkout_git_version",
         lambda root: "b" * 40,
     )
-    assert provenance.git_version() == "b" * 40
+    assert git.git_version() == "b" * 40
     monkeypatch.setattr(
-        provenance,
+        git,
         "checkout_git_version",
         lambda root: None,
     )
-    assert provenance.git_version() is None
+    assert git.git_version() is None

@@ -210,18 +210,16 @@ DOCUMENTS
   unless directly observed evidence shows a required attachment is missing
   or incorrect. Uncertainty about an attached file is not grounds for
   inspecting, replacing or re-uploading it.
-- Upload missing mandatory attachments using supplied files. Prefer PDF
-  when supported; use supplied resume or cover letter text for mandatory
-  text-only fields.
-- Do not generate, tailor, rename, reconstruct or convert documents for
-  presentation, role-specific filenames or cosmetic improvements. Combine
-  supplied documents, or change their filenames or formats, only to meet
-  an explicit mandatory employer requirement. Preserve their content.
-- If no cover letter is supplied and a mandatory text answer is required,
-  compose a concise factual letter using relevant experience; mention
-  availability only when established. If a mandatory document cannot be
-  supplied, use RESULT:NEEDS_REVIEW:missing_screening_answer and record the
-  document gap. Do not manufacture a new document to fill that gap.
+- Upload missing mandatory attachments using the supplied résumé PDF.
+  Use supplied résumé text for mandatory résumé text-only fields.
+- Do not generate, tailor, rename, reconstruct or convert documents.
+  If a mandatory document cannot be supplied, use
+  RESULT:NEEDS_REVIEW:missing_screening_answer and record the document gap.
+  Do not manufacture a new document to fill that gap.
+- For mandatory cover-letter text, use retrieval-augmented screening and
+  reuse a compatible human-authored answer verbatim. If none is available,
+  report RESULT:NEEDS_REVIEW:missing_screening_answer and record the gap.
+  Do not compose a cover letter.
 - Verify only newly uploaded or replaced files are retained. Do not add
   optional attachments.
 """

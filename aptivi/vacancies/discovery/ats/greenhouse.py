@@ -4,7 +4,7 @@ from aptivi.vacancies.discovery.ats.crawler import (
     plain_text,
     run_ats_crawl,
 )
-from aptivi.vacancies.discovery.ats.freshness import timestamp
+from aptivi.vacancies.discovery.ats.lifecycle import timestamp
 
 
 def fetch_board(slug: str, meta: dict) -> list[dict]:
@@ -35,6 +35,7 @@ def fetch_board(slug: str, meta: dict) -> list[dict]:
 
         else:
             canonical_url = url
+
         job = normalized_job(
             posting.get("title"),
             (posting.get("location") or {}).get("name"),

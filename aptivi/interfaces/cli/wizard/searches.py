@@ -24,7 +24,8 @@ def _setup_searches(profile: dict) -> None:
     ))
 
     search_config = yaml.safe_load(
-        (CONFIG_DIR / "searches.default.yaml").read_text(encoding="utf-8")
+        (CONFIG_DIR / "searches.default.yaml")
+        .read_text(encoding="utf-8")
     )
 
     personal = profile["personal"]

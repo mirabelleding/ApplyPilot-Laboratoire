@@ -6,13 +6,13 @@ from aptivi.runtime.infrastructure import browser as runtime_browser
 
 TIER_LABELS = {
     1: "Discovery",
-    2: "AI Scoring & Tailoring",
+    2: "AI Scoring",
     3: "Full Auto-Apply",
 }
 
 TIER_COMMANDS: dict[int, list[str]] = {
     1: ["init", "run discover", "run enrich", "status", "dashboard"],
-    2: ["run score", "run tailor", "run cover", "run pdf", "run"],
+    2: ["run score", "run"],
     3: ["apply"],
 }
 
@@ -44,10 +44,11 @@ def codex_login_status() -> tuple[bool, str]:
 
 
 def get_tier() -> int:
-    """Detect the current tier based on available dependencies.
+    """
+    Detect the current tier based on available dependencies.
 
     Tier 1 (Discovery):            Python + pip
-    Tier 2 (AI Scoring & Tailoring): + LLM provider
+    Tier 2 (AI Scoring): + LLM provider
     Tier 3 (Full Auto-Apply):       + Claude Code CLI or Codex + Chrome
     """
     config_environment.load_env()
@@ -95,7 +96,8 @@ def get_tier() -> int:
 
 
 def check_tier(required: int, feature: str) -> None:
-    """Raise SystemExit with a clear message if the current tier is too low.
+    """
+    Raise SystemExit with a clear message if the current tier is too low.
 
     Args:
         required: Minimum tier needed (1, 2, or 3).

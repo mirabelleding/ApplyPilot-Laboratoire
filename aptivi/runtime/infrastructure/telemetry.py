@@ -10,7 +10,7 @@ from aptivi.automation.ai.agents.backends import get_agent_backend
 from aptivi.automation.ai.agents.usage import normalize_usage
 from aptivi.runtime.config import paths as config_paths
 from aptivi.runtime.config import settings as config_settings
-from aptivi.runtime.infrastructure.provenance import git_version
+from aptivi.runtime.infrastructure.git import git_version
 from aptivi.vacancies.identity import canonical_job_identity
 
 logger = logging.getLogger(__name__)

@@ -56,72 +56,14 @@ class _StageTracker:
             return dict(self._results)
 
 
-_PENDING_SQL: dict[str, str] = {
-    "enrich": "SELECT COUNT(*) FROM eligible_jobs_work_queue WHERE detail_scraped_at IS NULL",
-    "score":  (
-        'SELECT COUNT(*) FROM eligible_jobs_work_queue WHERE full_description IS NOT '
-        'NULL AND fit_score IS NULL'
-    ),
-    "tailor": (
-        "SELECT COUNT(*) FROM eligible_jobs_work_queue WHERE fit_score >= ? "
-        "AND full_description IS NOT NULL "
-        "AND tailored_resume_path IS NULL "
-        "AND COALESCE(tailor_attempts, 0) < 5"
-    ),
-    "cover": (
-        "SELECT COUNT(*) FROM eligible_jobs_work_queue WHERE fit_score >= ? AND tailored_resume_path IS NOT NULL "
-        "AND full_description IS NOT NULL "
-        "AND (cover_letter_path IS NULL OR cover_letter_path = '') "
-        "AND COALESCE(cover_attempts, 0) < 5"
-    ),
-    "pdf": (
-        "SELECT COUNT(*) FROM eligible_jobs_work_queue WHERE tailored_resume_path IS NOT NULL "
-        "AND tailored_resume_path LIKE '%.txt'"
-    ),
-}
-
-
 _STREAM_POLL_INTERVAL = 10
-
-
-def _count_pending(stage: str, min_score: int = 7) -> int:
-    """Count pending work items for a stage."""
-    sql = _PENDING_SQL.get(stage)
-
-    if sql is None:
-        return 0
-    conn = get_connection()
-    from aptivi.vacancies.exclusions import prepare_work_queue
-    prepare_work_queue(conn)
-
-    if stage == "pdf":
-        from pathlib import Path
-        rows = conn.execute(
-            'SELECT tailored_resume_path FROM eligible_jobs_work_queue WHERE '
-            "tailored_resume_path LIKE '%.txt'",
-        )
-
-        return sum(
-            (
-                Path(row[0]).is_file()
-                and not Path(row[0]).with_suffix(".pdf").is_file()
-            )
-            for row in rows
-        )
-
-    if "?" in sql:
-        return conn.execute(sql, (min_score,)).fetchone()[0]
-
-    return conn.execute(sql).fetchone()[0]
 
 
 def _run_stage_streaming(
     stage: str,
     tracker: _StageTracker,
     stop_event: threading.Event,
-    min_score: int = 7,
     workers: int = 1,
-    validation_mode: str = "normal",
     sources: list[str] | None = None,
 ) -> None:
     """Run a single stage in streaming mode: loop until upstream done + no work.
@@ -132,10 +74,6 @@ def _run_stage_streaming(
     """
     runner = _STAGE_RUNNERS[stage]
     kwargs: dict = {}
-
-    if stage in ("tailor", "cover"):
-        kwargs["min_score"] = min_score
-        kwargs["validation_mode"] = validation_mode
 
     if stage in ("discover", "enrich"):
         kwargs["workers"] = workers
@@ -186,7 +124,6 @@ def _run_stage_streaming(
             if stage == "score" else len(
                 pending_detail_jobs(get_connection(), attempted),
             )
-            if stage == "enrich" else _count_pending(stage, min_score)
         )
 
         if pending > 0:
@@ -235,13 +172,11 @@ def _run_stage_streaming(
 
 def _run_sequential(
     ordered: list[str],
-    min_score: int,
     workers: int = 1,
-    validation_mode: str = "normal",
     sources: list[str] | None = None,
     discovery_workers: int | None = None,
 ) -> dict:
-    """Execute stages one at a time (original behavior)."""
+    """Execute stages one at a time (original behaviour)."""
     results: list[dict] = []
     errors: dict[str, str] = {}
     pipeline_start = time.time()
@@ -262,10 +197,6 @@ def _run_sequential(
 
         try:
             kwargs: dict = {}
-
-            if name in ("tailor", "cover"):
-                kwargs["min_score"] = min_score
-                kwargs["validation_mode"] = validation_mode
 
             if name in ("discover", "enrich"):
                 kwargs["workers"] = (
@@ -314,9 +245,7 @@ def _run_sequential(
 
 def _run_streaming(
     ordered: list[str],
-    min_score: int,
     workers: int = 1,
-    validation_mode: str = "normal",
     sources: list[str] | None = None,
     discovery_workers: int | None = None,
 ) -> dict:
@@ -345,13 +274,11 @@ def _run_streaming(
             target=_run_stage_streaming,
             args=(
                 name, tracker, stop_event,
-                min_score,
                 (
                     (discovery_workers or workers)
                     if name == "discover"
                     else workers
                 ),
-                validation_mode,
                 sources,
             ),
             name=f"stage-{name}",
@@ -409,11 +336,9 @@ def _run_streaming(
 
 def run_pipeline(
     stages: list[str] | None = None,
-    min_score: int = 7,
     dry_run: bool = False,
     stream: bool = False,
     workers: int = 1,
-    validation_mode: str = "normal",
     sources: list[str] | None = None,
     discovery_workers: int | None = None,
     enrichment_workers: int | None = None,
@@ -422,7 +347,6 @@ def run_pipeline(
 
     Args:
         stages: List of stage names, or None / ["all"] for full pipeline.
-        min_score: Minimum fit score for tailor/cover stages.
         dry_run: If True, preview stages without executing.
         stream: If True, run stages concurrently (streaming mode).
         workers: Number of parallel threads for discovery/enrichment stages.
@@ -470,10 +394,8 @@ def run_pipeline(
         f"[bold]Aptivi Pipeline[/bold] ({mode})",
         border_style="blue",
     ))
-    console.print(f"  Min score:  {min_score}")
     console.print(f"  Discovery workers:  {discovery_workers}")
     console.print(f"  Enrichment workers: {enrichment_workers}")
-    console.print(f"  Validation: {validation_mode}")
     console.print(f"  Stages:     {' -> '.join(ordered)}")
 
     if "discover" in ordered:
@@ -502,18 +424,16 @@ def run_pipeline(
     # Execute
     if stream:
         result = _run_streaming(
-            ordered, min_score,
+            ordered,
             workers=enrichment_workers,
-            validation_mode=validation_mode,
             sources=sources,
             discovery_workers=discovery_workers,
         )
 
     else:
         result = _run_sequential(
-            ordered, min_score,
+            ordered,
             workers=enrichment_workers,
-            validation_mode=validation_mode,
             sources=sources,
             discovery_workers=discovery_workers,
         )
@@ -525,8 +445,6 @@ def run_pipeline(
         "discover": "total",
         "enrich": "with_description",
         "score": "scored",
-        "tailor": "tailored",
-        "cover": "with_cover_letter",
     }
 
     console.print(f"\n{'=' * 70}")
@@ -584,8 +502,6 @@ def run_pipeline(
     console.print(f"    Duplicate rows: {final['duplicate_records']}")
     console.print(f"    With desc:      {final['with_description']}")
     console.print(f"    Scored:         {final['scored']}")
-    console.print(f"    Tailored:       {final['tailored']}")
-    console.print(f"    Cover letters:  {final['with_cover_letter']}")
     console.print(f"    Ready to apply: {final['ready_to_apply']}")
     console.print(f"    Applied:        {final['applied']}")
     console.print(f"{'=' * 70}\n")

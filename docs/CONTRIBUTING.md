@@ -1,4 +1,4 @@
-# Contributing to Aptivi-Laboratoire
+# Contributing to the Laboratoire
 
 Aptivi-Laboratoire is developed and maintained by MI77-LAB.
 

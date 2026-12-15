@@ -12,7 +12,6 @@ from aptivi.automation.ai.agents.backends import (
     get_agent_backend,
 )
 from aptivi.interfaces.cli.bootstrap import _bootstrap
-from aptivi.runtime.config import settings as config_settings
 
 console = get_console()
 
@@ -90,8 +89,12 @@ def apply(
     from aptivi.runtime.config.paths import (
         PROFILE_PATH as _profile_path,
     )
+    from aptivi.runtime.config.paths import (
+        RESUME_PATH,
+        RESUME_PDF_PATH,
+        RESUME_TEX_PATH,
+    )
     from aptivi.runtime.infrastructure.capabilities import check_tier
-    from aptivi.vacancies.storage.connection import get_connection
 
     # --- Utility modes (no Chrome/Claude needed) ---
 
@@ -171,22 +174,19 @@ def apply(
         console.print(str(exc), style="red", markup=False)
         raise typer.Exit(code=1) from None
 
-    # Check 3: Tailored resumes exist (skip for --gen with --url)
-    if config_settings.TAILOR_RESUME and not (gen and url):
-        conn = get_connection()
-        from aptivi.vacancies.exclusions import prepare_work_queue
-        prepare_work_queue(conn)
-        ready = conn.execute(
-            'SELECT COUNT(*) FROM eligible_jobs_work_queue WHERE tailored_resume_path IS '
-            'NOT NULL AND applied_at IS NULL'
-        ).fetchone()[0]
+    if not RESUME_PDF_PATH.is_file():
+        console.print(
+            "[red]Master résumé PDF not found.[/red] "
+            "Supply settings/resume.pdf using aptivi init.",
+        )
+        raise typer.Exit(code=1)
 
-        if ready == 0:
-            console.print(
-                "[red]No tailored resumes ready.[/red]\n"
-                "Run [bold]aptivi run score tailor[/bold] first to prepare applications."
-            )
-            raise typer.Exit(code=1)
+    if not (RESUME_PATH.is_file() or RESUME_TEX_PATH.is_file()):
+        console.print(
+            "[red]Master résumé text not found.[/red] "
+            "Supply settings/resume.txt or resume.tex using aptivi init.",
+        )
+        raise typer.Exit(code=1)
 
     if gen:
         from aptivi.automation.ai.agents.commands import build_manual_command

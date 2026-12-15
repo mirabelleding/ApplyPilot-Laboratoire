@@ -12,7 +12,6 @@ console = get_console()
 
 VALID_STAGES = (
     "discover", "enrich", "score",
-    "tailor", "cover", "pdf",
 )
 
 
@@ -24,10 +23,6 @@ def run(
             f"Valid: {', '.join(VALID_STAGES)}, all. "
             "Defaults to 'all' if omitted."
         ),
-    ),
-    min_score: int = typer.Option(
-        7, "--min-score",
-        help="Minimum fit score for tailor/cover stages.",
     ),
     workers: int = typer.Option(
         1, "--workers", "-w",
@@ -58,18 +53,8 @@ def run(
         False, "--dry-run",
         help="Preview stages without executing.",
     ),
-    validation: str = typer.Option(
-        "normal",
-        "--validation",
-        help=(
-            "Validation strictness for tailor/cover stages. "
-            "strict: banned words = errors, judge must pass. "
-            "normal: banned words = warnings only (default, recommended for Gemini free tier). "
-            "lenient: banned words ignored, LLM judge skipped (fastest, fewest API calls)."
-        ),
-    ),
 ) -> None:
-    """Run pipeline stages: discover, enrich, score, tailor, cover, pdf."""
+    """Run pipeline stages: discover, enrich, score."""
     _bootstrap()
 
     from aptivi.pipeline.runner import run_pipeline
@@ -104,33 +89,21 @@ def run(
         raise typer.Exit(code=1) from None
 
     # Gate AI stages behind Tier 2
-    llm_stages = {"score", "tailor", "cover"}
+    llm_stages = {"score"}
 
     if any(s in stage_list for s in llm_stages) or "all" in stage_list:
         from aptivi.runtime.infrastructure.capabilities import (
             check_tier,
         )
-        check_tier(2, "AI scoring/tailoring")
-
-    # Validate the --validation flag value
-    valid_modes = ("strict", "normal", "lenient")
-
-    if validation not in valid_modes:
-        console.print(
-            f"[red]Invalid --validation value:[/red] '{validation}'. "
-            f"Choose from: {', '.join(valid_modes)}"
-        )
-        raise typer.Exit(code=1)
+        check_tier(2, "AI scoring")
 
     result = run_pipeline(
         stages=stage_list,
-        min_score=min_score,
         dry_run=dry_run,
         stream=stream,
         workers=workers,
         discovery_workers=discovery_workers,
         enrichment_workers=enrichment_workers,
-        validation_mode=validation,
         sources=source,
     )
 

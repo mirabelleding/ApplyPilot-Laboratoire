@@ -20,7 +20,6 @@ from aptivi.automation.learning.experiential_learning import (
     experience_store,
 )
 from aptivi.automation.learning.reflection import (
-    clean_text,
     normalize,
     parse_reflection,
 )
@@ -48,8 +47,6 @@ _SCHEMA = (
         detail TEXT NOT NULL, occurrences INTEGER NOT NULL DEFAULT 1,
         resolved INTEGER NOT NULL DEFAULT 0,
         last_seen TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)""",
-    """CREATE TABLE IF NOT EXISTS legacy_questions (
-        payload TEXT PRIMARY KEY)""",
     *experience_store.SCHEMA,
 )
 
@@ -128,84 +125,6 @@ class Memory:
         finally:
             connection.close()
 
-    def _migrate_legacy(
-        self,
-        connection: sqlite3.Connection,
-    ) -> str | None:
-        path = self.app_dir / "pending_questions.json"
-
-        if not path.exists():
-            return None
-
-        try:
-            raw = path.read_text(encoding="utf-8")
-            entries = json.loads(raw) if raw.strip() else []
-
-            if (
-                not isinstance(entries, list)
-                or any(not isinstance(item, dict) for item in entries)
-            ):
-                raise ValueError(
-                    "Expected a list of question records",
-                )
-
-        except (OSError, ValueError):
-            logger.warning(
-                "Legacy pending questions could not be migrated; retained %s",
-                path,
-            )
-
-            return None
-
-        new_count = 0
-
-        for item in entries:
-            payload = json.dumps(
-                item,
-                ensure_ascii=False,
-                sort_keys=True,
-            )
-            new_count += connection.execute(
-                "INSERT OR IGNORE INTO legacy_questions VALUES (?)",
-                (payload,),
-            ).rowcount
-
-        if new_count:
-            connection.execute(
-                """INSERT INTO issues (id, category, title, detail, occurrences)
-                   VALUES ('legacy-screening-questions', 'applicant_knowledge', ?, ?, ?)
-                   ON CONFLICT(id) DO UPDATE SET resolved=0,
-                   occurrences=issues.occurrences + excluded.occurrences""",
-                (
-                    "Previously unresolved screening knowledge",
-                    "Review the migrated screening evidence and generalize any remaining "
-                    "knowledge gaps. The original records are retained in memory.db.",
-                    new_count,
-                ),
-            )
-
-        return raw
-
-    def _remove_migrated(self, raw: str | None) -> None:
-        path = self.app_dir / "pending_questions.json"
-
-        if raw is None:
-            return
-
-        try:
-            # Do not delete a file changed since its committed import.
-            if (
-                path.exists()
-                and path.read_text(encoding="utf-8") == raw
-            ):
-                path.unlink(missing_ok=True)
-
-        except OSError:
-            logger.warning(
-                "Could not remove migrated legacy file %s",
-                path,
-            )
-
     def _read_checked(self, connection: sqlite3.Connection) -> None:
         if not self.open_issues.exists():
             return
@@ -249,19 +168,13 @@ class Memory:
     ]:
         with self._transaction() as connection:
             self._read_checked(connection)
-            legacy = self._migrate_legacy(connection)
             self._render(connection, profile)
             knowledge = self.read_knowledge()
-            issues = [item for item in self._issues(connection)
-                      if (
-                          item["category"] == "applicant_knowledge"
-                          and (
-                              item["id"]
-                              != "legacy-screening-questions"
-                          )
-                      )]
-
-        self._remove_migrated(legacy)
+            issues = [
+                item
+                for item in self._issues(connection)
+                if item["category"] == "applicant_knowledge"
+            ]
 
         return knowledge, issues
 
@@ -294,10 +207,7 @@ class Memory:
             if item["category"] == "applicant_knowledge"
         }
 
-        if (
-            not set(resolved) <= expected.keys()
-            or "legacy-screening-questions" in resolved
-        ):
+        if not set(resolved) <= expected.keys():
             raise ValueError("Invalid issue closure")
 
         with self._transaction() as connection:
@@ -441,7 +351,6 @@ class Memory:
             "accounts": account_budget,
             "lessons": 2000,
             "open_issues": 2500,
-            "legacy_question_evidence": 1200,
         }
         result = {}
 
@@ -475,7 +384,6 @@ class Memory:
 
         with self._transaction() as connection:
             self._read_checked(connection)
-            legacy = self._migrate_legacy(connection)
             experience_store.reconcile(connection, self.telemetry)
             self._render(connection, profile)
             data = self._knowledge(connection, profile, job)
@@ -495,20 +403,6 @@ class Memory:
                 # Retain the existing diagnostic view for callers without a job.
                 data["open_issues"] = self._issues(connection)[:30]
 
-                if any(
-                    item["id"] == "legacy-screening-questions"
-                    for item in data["open_issues"]
-                ):
-                    records = connection.execute(
-                        "SELECT payload FROM legacy_questions LIMIT 12",
-                    )
-                    data["legacy_question_evidence"] = [
-                        clean_text(
-                            json.loads(row[0]).get("question"),
-                            300,
-                        ) for row in records
-                    ]
-
             if job is not None:
                 data = self._bounded(data, account_budget=2500)
 
@@ -521,8 +415,6 @@ class Memory:
 
             else:
                 data = self._bounded(data)
-
-        self._remove_migrated(legacy)
 
         return json.dumps(
             data,
@@ -643,7 +535,6 @@ class Memory:
                     return
 
             self._read_checked(connection)
-            legacy = self._migrate_legacy(connection)
             cursor = connection.execute(
                 "INSERT INTO reflections (outcome, payload) VALUES (?, ?)",
                 (
@@ -665,7 +556,7 @@ class Memory:
                 reflection["accounts"],
             )
 
-            # Direct legacy callers retain the original admission rule.
+            # Untracked callers retain the original admission rule.
             # Tracked acquisition occurs only after outcome finalization.
             if success and acquire_untracked and attempt_id is None:
                 for category, observation in {
@@ -700,8 +591,6 @@ class Memory:
                 )
 
             self._render(connection, profile)
-
-        self._remove_migrated(legacy)
 
 
 def load_agent_context(

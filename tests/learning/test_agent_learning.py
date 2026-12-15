@@ -2,7 +2,7 @@ import json
 import sqlite3
 from concurrent.futures import ThreadPoolExecutor
 
-from aptivi.automation.learning.memory import Memory, read_open_issues
+from aptivi.automation.learning.memory import Memory
 from aptivi.automation.learning.reflection import parse_reflection
 
 PROFILE = {"portal_credentials": {
@@ -200,8 +200,6 @@ def test_account_hints_match_direct_origins_not_shared_roots(tmp_path):
 
 def test_application_context_excludes_backlog_without_losing_it(tmp_path):
     memory = Memory(tmp_path)
-    legacy = tmp_path / "pending_questions.json"
-    legacy.write_text(json.dumps([{"question": "Legacy question"}]))
     lesson = {
         "category": "form_validation",
         "observation": "A mandatory field has a numeric format.",
@@ -222,9 +220,7 @@ def test_application_context_excludes_backlog_without_losing_it(tmp_path):
         == ISSUE["id"]
     )
     diagnostic = json.loads(memory.context(PROFILE))
-    assert diagnostic["legacy_question_evidence"] == [
-        "Legacy question",
-    ]
+    assert set(diagnostic) == {"accounts", "lessons", "open_issues"}
     assert any(
         i["id"] == ISSUE["id"]
         for i in diagnostic["open_issues"]
@@ -295,41 +291,35 @@ def test_cannot_resolve_technical_issue_interactively(tmp_path):
     assert memory.open_issues.exists()
 
 
-def test_legacy_migration_and_cli_view(tmp_path, monkeypatch):
-    from aptivi.runtime.config import paths as config_paths
-
-    monkeypatch.setattr(config_paths, "APP_DIR", tmp_path)
-    old = tmp_path / "pending_questions.json"
-    old.write_text(json.dumps([{
-        "question": "Legacy literal question?",
-        "options": [],
-    }]))
+def test_retired_question_storage_is_not_migrated(tmp_path):
     memory = Memory(tmp_path)
+    old = tmp_path / "pending_questions.json"
+    raw = json.dumps([{"question": "Historical question"}])
+    old.write_text(raw, encoding="utf-8")
     memory.context(PROFILE)
-    assert not old.exists()
-    assert (
-        "Previously unresolved screening knowledge"
-        in read_open_issues()
-    )
-    assert "Legacy literal question?" not in read_open_issues()
 
     with sqlite3.connect(memory.database) as connection:
-        assert (
-            connection.execute(
-                "SELECT COUNT(*) FROM legacy_questions",
-            ).fetchone()[0]
-            == 1
+        assert connection.execute(
+            "SELECT name FROM sqlite_master WHERE name = 'legacy_questions'",
+        ).fetchone() is None
+        connection.execute(
+            "CREATE TABLE legacy_questions (payload TEXT PRIMARY KEY)",
+        )
+        connection.execute(
+            "INSERT INTO legacy_questions VALUES (?)", (raw,),
         )
 
-    memory.context(PROFILE)
-    assert "observations: 1" in read_open_issues()
+    memory.record(output(issues=[ISSUE]), "failed", PROFILE)
+    _, issues = memory.resolution_snapshot(PROFILE)
+    diagnostic = json.loads(memory.context(PROFILE))
+    assert issues[0]["id"] == ISSUE["id"]
+    assert set(diagnostic) == {"accounts", "lessons", "open_issues"}
+    assert old.read_text(encoding="utf-8") == raw
 
-
-def test_malformed_legacy_retained(tmp_path):
-    old = tmp_path / "pending_questions.json"
-    old.write_text("invalid")
-    Memory(tmp_path).context(PROFILE)
-    assert old.exists()
+    with sqlite3.connect(memory.database) as connection:
+        assert connection.execute(
+            "SELECT payload FROM legacy_questions",
+        ).fetchall() == [(raw,)]
 
 
 def test_missing_reflection_not_silent(tmp_path):
@@ -388,20 +378,20 @@ def test_generated_prompt_uses_scoped_context_and_stable_prefix(
     }
     resume = tmp_path / "resume.pdf"
     resume.write_bytes(b"%PDF-1.4\n")
+    monkeypatch.setattr(config_paths, "RESUME_PDF_PATH", resume)
+    monkeypatch.setattr(prompt, "load_resume_text", lambda: "Resume text")
     job = {
         "title": "Software Engineer",
         "url": ACCOUNT["portal_id"] + "/job/123",
-        "tailored_resume_path": str(resume),
     }
     first = prompt.build_prompt(
-        job, "Resume text",
+        job,
         profile=profile,
         worker_dir=tmp_path / "worker",
         dry_run=True,
     )
     second = prompt.build_prompt(
         job | {"url": other["portal_id"] + "/job/456"},
-        "Resume text",
         profile=profile,
         worker_dir=tmp_path / "worker",
         dry_run=True,

@@ -29,7 +29,7 @@ version control or shared/cloud-synchronized directories.
 | Artifact | Sensitive contents |
 |---|---|
 | `settings/profile.json`, `settings/.env` | Applicant facts, portal credentials, provider credentials |
-| `resume.*`, `tailored_resumes/`, `cover_letters/` | Personal application documents |
+| `settings/resume.*`, legacy `tailored_resumes/` and `cover_letters/` | Personal application documents |
 | `gmail/` | OAuth client credentials and refresh/access tokens |
 | `chrome-workers/`, `apply-workers/` | Browser sessions, cookies, working documents and agent artifacts |
 | `logs/`, `reviews/` | Agent messages, diagnostic prompts, page screenshots and application details |

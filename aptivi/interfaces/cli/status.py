@@ -7,7 +7,6 @@ from rich.table import Table
 
 from aptivi.interfaces.cli.bootstrap import _bootstrap
 from aptivi.interfaces.ui.statistics import _render_score_distribution
-from aptivi.runtime.config import settings as config_settings
 
 console = get_console()
 
@@ -64,19 +63,6 @@ def status(
     summary.add_row("Scoring", "", style="bold sky_blue2")
     summary.add_row("Scored by LLM", str(stats["scored"]))
     summary.add_row("Pending scoring", str(stats["unscored"]))
-
-    if config_settings.TAILOR_RESUME:
-        summary.add_section()
-        summary.add_row("Tailoring", "", style="bold sky_blue2")
-        summary.add_row("Tailored resumes", str(stats["tailored"]))
-        summary.add_row(
-            f"Pending tailoring ({min_score}+)",
-            str(stats["untailored_eligible"]),
-        )
-        summary.add_row(
-            "Cover letters",
-            str(stats["with_cover_letter"]),
-        )
 
     summary.add_section()
     summary.add_row("Applications", "", style="bold sky_blue2")

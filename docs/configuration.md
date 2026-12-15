@@ -55,15 +55,12 @@ database. A zero cache lifetime disables cache reads and writes.
 Runtime configuration, LLM providers, model selection, and application preferences.
 
 ```dotenv
-# LLM configuration for scoring, tailoring, and cover letters
+# LLM configuration for scoring and LLM-assisted extraction
 LLM_PROVIDER=codex
 LLM_MODEL=MODEL
 
 # Browser automation backend
 APTIVI_AGENT=codex
-
-# Resume tailoring
-APTIVI_TAILOR_RESUME=false
 ```
 | Variable | Description |
 |---|---|
@@ -71,7 +68,6 @@ APTIVI_TAILOR_RESUME=false
 | `LLM_MODEL` | Model used for LLM-powered preparation stages |
 | `APTIVI_AGENT` | Application agent backend: `claude` or `codex` |
 | `APTIVI_MODEL` | Model used for application execution |
-| `APTIVI_TAILOR_RESUME` | Enable position-specific résumé tailoring. Defaults to `true`. |
 | `APTIVI_GMAIL_ENABLED` | Enable recruitment mailbox integration. Defaults to `false`. |
 | `APTIVI_SIMPLIFY_ENABLED` | Enable Simplify Copilot integration. Defaults to `false`. |
 | `APTIVI_EXPERIENCE_POLICY` | Advisory lesson selection: `frequency`, `posterior_mean`, or `thompson_sampling` (default). |
@@ -84,7 +80,19 @@ APTIVI_TAILOR_RESUME=false
 See [examples/.env.example](../examples/.env.example) for an example
 environment configuration.
 
-*When tailoring is disabled, the original résumé is used for applications.*
+### Applicant-Supplied Documents
+
+During `aptivi init`, provide the paths to an existing résumé PDF and
+its corresponding plain-text or LaTeX source. Aptivi imports these
+files into the runtime directory:
+
+- `settings/resume.pdf` — document used for application submission.
+- `settings/resume.txt` or `settings/resume.tex` — textual source used
+  for vacancy evaluation and application context.
+
+Document authoring, tailoring, and rendering are outside the scope
+of Aptivi. Résumé documents must be prepared independently using
+external document tools.
 
 ### Packaged Configuration
 - `runtime/config/resources/employers.yaml` - Workday employer registry
@@ -127,8 +135,6 @@ on a live posting is held for review rather than submitting an application.
   apply-workers/
   chrome-workers/
   gmail/
-  tailored_resumes/  # only created when tailoring produces work
-  cover_letters/     # only created when cover generation produces work
   dashboard.html
 ```
 

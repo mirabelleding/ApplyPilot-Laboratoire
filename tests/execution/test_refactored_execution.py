@@ -13,7 +13,6 @@ from aptivi.automation.ai.agents.events.models import (
 )
 from aptivi.automation.ai.agents.usage import TokenUsage
 from aptivi.automation.ai.llm.parsing import (
-    extract_document_json,
     extract_scraping_json,
 )
 from aptivi.automation.apply.execution import chrome
@@ -104,9 +103,6 @@ def test_parsing_modes_retain_distinct_recovery_strategies():
         '<think>analysis</think>{"value": 1}',
     ) == {
         "value": 1,
-    }
-    assert extract_document_json('prefix {"value": 2} suffix') == {
-        "value": 2,
     }
 
 

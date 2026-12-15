@@ -330,7 +330,6 @@ class EmployerRegistry(_Model):
 class ExecutionSettings(_Model):
     min_score: Annotated[int, Field(ge=0, le=10)] = 7
     max_apply_attempts: Positive = 3
-    max_tailor_attempts: Positive = 5
     poll_interval: Positive = 60
     apply_timeout: Positive = 600
     inactivity_timeout: Positive = 120

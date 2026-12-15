@@ -1,7 +1,7 @@
 import sqlite3
 from datetime import datetime, timezone
 
-from aptivi.vacancies.discovery.ats.freshness import (
+from aptivi.vacancies.discovery.ats.lifecycle import (
     fresh_enough,
     init_board_health,
     reconcile_snapshot,
@@ -60,7 +60,7 @@ def test_snapshot_lifecycle_and_failure(tmp_path):
     conn.execute("""CREATE TABLE jobs (url TEXT PRIMARY KEY,title,description,location,site,strategy,discovered_at,employer TEXT,
         full_description,application_url,detail_scraped_at,ats_provider,ats_board,ats_job_key,posted_at,
         source_updated_at,last_seen_at,last_checked_at,source_content_hash,is_active INTEGER DEFAULT 1,
-        ats_missing_count INTEGER DEFAULT 0, closed_at, fit_score, tailored_resume_path)""")
+        ats_missing_count INTEGER DEFAULT 0, closed_at, fit_score)""")
     init_board_health(conn);conn.commit()
     j = {
         "url":"https://boards.greenhouse.io/acme/jobs/123",

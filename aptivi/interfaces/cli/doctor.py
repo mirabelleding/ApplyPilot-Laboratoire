@@ -77,7 +77,7 @@ def doctor(
     elif RESUME_PDF_PATH.exists():
         results.append((
             "resume.txt", warn_mark,
-            "Only PDF found — plain-text needed for AI stages",
+            "Only PDF found — supply résumé text for scoring and application",
         ))
 
     else:
@@ -88,6 +88,15 @@ def doctor(
 
     if RESUME_TEX_PATH.exists():
         results.append(("resume.tex", ok_mark, str(RESUME_TEX_PATH)))
+
+    if RESUME_PDF_PATH.is_file():
+        results.append(("resume.pdf", ok_mark, str(RESUME_PDF_PATH)))
+
+    else:
+        results.append((
+            "resume.pdf", warn_mark,
+            "Supply a prepared PDF for application execution",
+        ))
 
     # Search config
     if SEARCH_CONFIG_PATH.exists():
@@ -362,8 +371,7 @@ def doctor(
 
     if tier == 1:
         console.print(
-            '[dim]  → Tier 2 unlocks: scoring, tailoring, cover letters (needs an LLM '
-            'provider)[/dim]',
+            "[dim]  → Tier 2 unlocks: scoring (needs an LLM provider)[/dim]",
         )
         console.print(
             '[dim]  → Tier 3 unlocks: auto-apply (needs Claude Code CLI or Codex + '

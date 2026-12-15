@@ -44,17 +44,6 @@ def gen_prompt(
         return None
 
     try:
-        resume_path = job.get("tailored_resume_path")
-        txt_path = (
-            Path(resume_path).with_suffix(".txt")
-            if resume_path
-            else None
-        )
-        resume_text = (
-            txt_path.read_text(encoding="utf-8")
-            if txt_path and txt_path.exists()
-            else ""
-        )
         profile = config_loaders.load_profile()
         diagnostic_profile = {
             **profile,
@@ -65,7 +54,6 @@ def gen_prompt(
         }
         prompt = prompt_mod.build_prompt(
             job=job,
-            tailored_resume=resume_text,
             profile=diagnostic_profile,
             dry_run=dry_run,
         )

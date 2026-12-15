@@ -135,7 +135,7 @@ def _key_rank(key):
 def _representative_rank(row):
     status = row.get("apply_status")
 
-    # Preserve terminal, review and attempt state before considering generated artifacts.
+    # Preserve terminal, review and attempt state before scoring and enrichment.
     return (
         -int(bool(row.get("applied_at") or status == "applied")),
         -int(status == "in_progress"),
@@ -143,7 +143,6 @@ def _representative_rank(row):
             "needs_review", "human_required", "manual", "excluded",
         }),
         -int(bool(status or row.get("apply_attempts"))),
-        -int(bool(row.get("tailored_resume_path"))),
         -int(row.get("fit_score") is not None),
         -int(bool(row.get("full_description"))),
         -int(
@@ -159,16 +158,21 @@ def init_canonical_schema(conn):
     conn.execute("""CREATE TABLE IF NOT EXISTS canonical_vacancies (
         canonical_id TEXT PRIMARY KEY, representative_url TEXT NOT NULL UNIQUE,
         is_active INTEGER NOT NULL CHECK(is_active IN (0,1)), alias_count INTEGER NOT NULL)""")
+
     conn.execute("""CREATE TABLE IF NOT EXISTS job_aliases (
         url TEXT PRIMARY KEY, canonical_id TEXT NOT NULL REFERENCES canonical_vacancies(canonical_id))""")
+
     conn.execute(
         "CREATE INDEX IF NOT EXISTS idx_job_aliases_identity ON job_aliases(canonical_id)",
     )
+
     conn.execute(
         'CREATE TABLE IF NOT EXISTS canonical_sync (id INTEGER PRIMARY KEY CHECK(id=1), '
         'dirty INTEGER NOT NULL)',
     )
+
     conn.execute("INSERT OR IGNORE INTO canonical_sync VALUES (1,1)")
+
     conn.execute("""CREATE VIEW IF NOT EXISTS jobs_work_queue AS
         SELECT j.*, c.canonical_id FROM jobs AS j
         JOIN canonical_vacancies AS c ON j.url=c.representative_url WHERE c.is_active=1""")
@@ -184,9 +188,17 @@ def init_canonical_schema(conn):
     ):
         conn.execute(f"""CREATE TRIGGER IF NOT EXISTS canonical_dirty_{name} AFTER {action} ON jobs
             BEGIN UPDATE canonical_sync SET dirty=1 WHERE id=1; END""")
-    # A newly produced artifact on the current representative cannot change its rank.
-    conn.execute("""CREATE TRIGGER IF NOT EXISTS canonical_dirty_alias_artifact
-        AFTER UPDATE OF fit_score, tailored_resume_path, cover_letter_path ON jobs
+
+    # Re-evaluate representatives selected under the legacy artifact ranking.
+    if conn.execute(
+        "SELECT 1 FROM sqlite_master WHERE type='trigger' "
+        "AND name='canonical_dirty_alias_artifact'",
+    ).fetchone():
+        conn.execute("DROP TRIGGER canonical_dirty_alias_artifact")
+        conn.execute("UPDATE canonical_sync SET dirty=1 WHERE id=1")
+
+    conn.execute("""CREATE TRIGGER IF NOT EXISTS canonical_dirty_alias_score
+        AFTER UPDATE OF fit_score ON jobs
         WHEN NOT EXISTS (SELECT 1 FROM canonical_vacancies WHERE representative_url=NEW.url)
         BEGIN UPDATE canonical_sync SET dirty=1 WHERE id=1; END""")
 
@@ -278,6 +290,7 @@ def refresh_canonical_jobs(conn):
                 (identity,rep["url"],int(active),len(members)),
             )
             aliases.extend((r["url"],identity) for r in members)
+
         conn.execute("DELETE FROM job_aliases")
         conn.execute("DELETE FROM canonical_vacancies")
         conn.executemany(

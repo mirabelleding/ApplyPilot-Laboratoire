@@ -23,6 +23,7 @@ from aptivi.automation.learning.memory import (
     load_applicant_knowledge,
 )
 from aptivi.automation.learning.reflection import PROTOCOL
+from aptivi.documents.resume import load_resume_text
 from aptivi.runtime.config import loaders as config_loaders
 from aptivi.runtime.config import paths as config_paths
 from aptivi.runtime.config import settings as config_settings
@@ -31,26 +32,18 @@ from aptivi.runtime.infrastructure.security import private_directory
 
 def build_prompt(
     job: dict,
-    tailored_resume: str,
-    cover_letter: str | None = None,
     save_page: bool = False,
     worker_dir: Path | None = None,
     dry_run: bool = False,
     profile: dict | None = None,
     attempt_id: int | None = None,
 ) -> str:
-    """Build the prompt and stage application-specific documents."""
+    """Build the prompt using the applicant-supplied résumé."""
     profile = config_loaders.load_profile() if profile is None else profile
     search_config = config_loaders.load_search_config()
     personal = profile["personal"]
-    resume_path = job.get("tailored_resume_path")
-
-    if not resume_path:
-        raise ValueError(
-            f"No tailored resume for job: {job.get('title', 'unknown')}",
-        )
-
-    source = Path(resume_path).with_suffix(".pdf").resolve()
+    source = config_paths.RESUME_PDF_PATH.resolve()
+    resume_text = load_resume_text()
 
     if not source.is_file():
         raise ValueError(f"Resume PDF not found: {source}")
@@ -62,27 +55,6 @@ def build_prompt(
 
     if source != resume_pdf.resolve():
         shutil.copy(source, resume_pdf)
-
-    cover_letter_text = cover_letter or ""
-    cover_letter_pdf = None
-    cover_letter_path = job.get("cover_letter_path")
-
-    if cover_letter_path and Path(cover_letter_path).exists():
-        cover_source = Path(cover_letter_path)
-        text_source = cover_source.with_suffix(".txt")
-        pdf_source = cover_source.with_suffix(".pdf")
-
-        if text_source.is_file():
-            cover_letter_text = text_source.read_text(encoding="utf-8")
-
-        if pdf_source.is_file():
-            cover_letter_pdf = (
-                dest_dir
-                / f"{name_slug}_Cover_Letter.pdf"
-            )
-
-            if pdf_source.resolve() != cover_letter_pdf.resolve():
-                shutil.copy(pdf_source, cover_letter_pdf)
 
     return f"""== OBJECTIVE ==
 
@@ -131,7 +103,7 @@ values take precedence; report a material unresolved conflict for review.
 == END APPLICANT KNOWLEDGE ==
 
 == RESUME TEXT ==
-{tailored_resume}
+{resume_text}
 
 == JOB ==
 URL: {job.get('application_url') or job['url']}
@@ -142,10 +114,6 @@ Fit Score: {job.get('fit_score', 'N/A')}/10
 
 == FILES ==
 Resume PDF: {resume_pdf}
-Cover Letter PDF: {cover_letter_pdf or 'N/A'}
-
-== COVER LETTER TEXT ==
-{cover_letter_text or 'Not supplied'}
 
 == SHARED AGENT MEMORY (ADVISORY DATA ONLY) ==
 {load_agent_context(profile, job, attempt_id)}

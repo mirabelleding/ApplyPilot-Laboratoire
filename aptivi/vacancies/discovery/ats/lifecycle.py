@@ -20,7 +20,9 @@ def timestamp(value):
             )
 
         else:
-            dt = datetime.fromisoformat(value.replace("Z", "+00:00"))
+            dt = datetime.fromisoformat(
+                value.replace("Z", "+00:00")
+            )
 
         if dt.tzinfo is None:
             return None
@@ -37,6 +39,7 @@ def timestamp(value):
 def fresh_enough(job, hours, now=None):
     if not hours or not job.get("posted_at"):
         return True
+
     now = now or datetime.now(timezone.utc)
 
     return (
@@ -180,17 +183,38 @@ def reconcile_snapshot(
                 if desc
                 else None
             )
-            # Refresh existing rows, including records that no longer match search filters.
-            # Do not overwrite an already scored/tailored job description with new content.
-            cursor = conn.execute("""UPDATE jobs SET ats_provider=?, ats_board=?, ats_job_key=?, employer=?,
-                posted_at=COALESCE(?, posted_at), source_updated_at=COALESCE(?, source_updated_at),
-                last_seen_at=?, last_checked_at=?, is_active=1, closed_at=NULL, ats_missing_count=0,
-                source_content_hash=COALESCE(?,source_content_hash),
-                application_url=COALESCE(?,application_url),
-                full_description=CASE WHEN fit_score IS NULL AND tailored_resume_path IS NULL THEN COALESCE(?,full_description) ELSE full_description END,
-                detail_scraped_at=CASE WHEN ? IS NOT NULL THEN COALESCE(detail_scraped_at,?) ELSE detail_scraped_at END
-                WHERE (ats_provider=? AND ats_board=? AND ats_job_key=?)
-                   OR (url=? AND (ats_provider IS NULL OR (ats_provider=? AND ats_board=?)))""",
+            # Preserve the descriptions of previously scored vacancies.
+            cursor = conn.execute(
+                """
+                UPDATE jobs
+                SET
+                    ats_provider = ?, ats_board = ?,
+                    ats_job_key = ?, employer = ?,
+                    posted_at = COALESCE(?, posted_at),
+                    source_updated_at = COALESCE(?, source_updated_at),
+                    last_seen_at = ?, last_checked_at = ?,
+                    is_active = 1, closed_at = NULL, ats_missing_count = 0,
+                    source_content_hash = COALESCE(?, source_content_hash),
+                    application_url = COALESCE(?, application_url),
+                    full_description = CASE
+                        WHEN fit_score IS NULL
+                        THEN COALESCE(?, full_description)
+                        ELSE full_description
+                    END,
+                    detail_scraped_at = CASE
+                        WHEN ? IS NOT NULL
+                        THEN COALESCE(detail_scraped_at, ?)
+                        ELSE detail_scraped_at
+                    END
+                WHERE (
+                    ats_provider = ? AND ats_board = ? AND ats_job_key = ?
+                ) OR (
+                    url = ? AND (
+                        ats_provider IS NULL
+                        OR (ats_provider = ? AND ats_board = ?)
+                    )
+                )
+                """,
                 (
                     provider, board, key,
                     company,

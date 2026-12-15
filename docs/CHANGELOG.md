@@ -1,7 +1,9 @@
 # Changelog
 
-Notable changes to Aptivi-Laboratoire.
-Git history provides the detailed development record.
+A consolidated record of architectural developments, computational
+improvements, functional changes, and release history of Aptivi-Laboratoire.
+
+The Git history provides the complete implementation record.
 
 ## [0.1.0] — Unreleased
 
@@ -39,8 +41,8 @@ introduced throughout the Laboratoire's development.
 
 ### Execution and Reliability
 
-- Integrated Codex alongside Claude Code for application execution.
-- Extended preparation provider configuration independently of execution agents.
+- Refactored inherited Codex support into backend-specific execution protocols alongside Claude Code.
+- Extended scoring and extraction provider configuration independently of execution agents.
 - Introduced transactional vacancy acquisition, concurrent workers, and ATS-level concurrency constraints.
 - Introduced reason-based outcome classification and quota exhaustion handling.
 - Implemented suspend-aware execution deadlines, inactivity constraints, and MCP invocation timeouts.
@@ -72,6 +74,14 @@ introduced throughout the Laboratoire's development.
 - Resolved version information from installed package metadata.
 - Enhanced sensitive artifact handling and credential redaction.
 
+### Removed
+
+- Completely removed the `tailor`, `cover`, and `pdf` stages due to the insufficient quality of LLM-generated narrative content. Document authoring and rendering are outside Aptivi's scope.
+> **Capability does not establish suitability.**
+
+- Application execution now consumes applicant-supplied résumés and reuses compatible human-authored narrative answers verbatim. Missing mandatory material requires human resolution.
+- Removed obsolete pipeline stages, CLI options, configuration, and readiness requirements. Existing generated artifacts and historical database records remain intact but are no longer used.
+
 ### Documentation
 
 - Expanded architectural, computational, operational, and security documentation.
@@ -90,9 +100,24 @@ introduced throughout the Laboratoire's development.
 
 # Historical Release Notes — ApplyPilot
 
-Upstream baseline: [ApplyPilot @ `4a8d521`](https://github.com/Pickle-Pixel/ApplyPilot/commit/4a8d521f67f5139811c0a910ef37410f8e6d836a) (2026-03-08).
+The Laboratoire derives from an unreleased Codex-support branch of a
+fork of [ApplyPilot](https://github.com/Pickle-Pixel/ApplyPilot),
+rather than directly from an upstream release.
 
-The following release notes are retained for historical reference.
+The inherited Git history includes
+[Codex provider support (`4e685c1`)](https://github.com/mirabelleding/Aptivi-Laboratoire/commit/4e685c1778b3db39b1e24615b15a1b34ca1c86a7)
+and its corresponding
+[unreleased changelog entry (`e51589c`)](https://github.com/mirabelleding/Aptivi-Laboratoire/commit/e51589c5ef50fd9390805fc6be0302b79d6f1bce),
+both dated 2026-07-13 and authored by
+[haroldxie](https://github.com/haroldxie).
+
+The following inherited branch and upstream release notes are retained for historical reference; they do not describe current Aptivi functionality.
+
+## [Unreleased] — Inherited Codex-support branch
+
+### Added
+- **Codex provider support** - added Codex as an LLM provider option for scoring, tailoring,
+  cover letters, and apply-time automation
 
 ## [0.2.0] - 2026-02-17
 

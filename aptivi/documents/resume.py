@@ -4,14 +4,9 @@ import logging
 import re
 import shutil
 import subprocess
-import tempfile
 from pathlib import Path
 
-from aptivi.runtime.config.paths import (
-    RESUME_PATH,
-    RESUME_PDF_PATH,
-    RESUME_TEX_PATH,
-)
+from aptivi.runtime.config import paths as config_paths
 
 log = logging.getLogger(__name__)
 
@@ -25,7 +20,8 @@ def _normalize_text(text: str) -> str:
 
 
 def extract_text_from_latex(tex: str) -> str:
-    """Best-effort LaTeX to plain-text conversion.
+    """
+    Best-effort LaTeX to plain-text conversion.
 
     Uses pandoc when available. Falls back to a lightweight regex-based
     stripper so AI stages still have a usable resume text file.
@@ -85,168 +81,58 @@ def extract_text_from_latex(tex: str) -> str:
 
 
 def load_resume_text() -> str:
-    """Load the base resume text for AI stages.
+    """
+    Load the base resume text for AI stages.
 
     Prefers `resume.txt`, then falls back to a LaTeX source by extracting
     plain text from it.
     """
 
-    if RESUME_PATH.exists():
-        return RESUME_PATH.read_text(encoding="utf-8")
+    if config_paths.RESUME_PATH.is_file():
+        return config_paths.RESUME_PATH.read_text(encoding="utf-8")
 
-    if RESUME_TEX_PATH.exists():
+    if config_paths.RESUME_TEX_PATH.is_file():
         return extract_text_from_latex(
-            RESUME_TEX_PATH.read_text(encoding="utf-8"),
+            config_paths.RESUME_TEX_PATH.read_text(encoding="utf-8"),
         )
 
     raise FileNotFoundError(
-        f"Resume not found. Expected {RESUME_PATH} or {RESUME_TEX_PATH}."
+        "Resume not found. Expected "
+        f"{config_paths.RESUME_PATH} or {config_paths.RESUME_TEX_PATH}."
     )
-
-
-def compile_latex_to_pdf(
-    tex_path: Path,
-    output_path: Path | None = None,
-) -> Path:
-    """Compile a LaTeX document into PDF.
-
-    Uses latexmk when available, falling back to xelatex or pdflatex.
-    """
-    tex_path = Path(tex_path).expanduser().resolve()
-
-    if not tex_path.exists():
-        raise FileNotFoundError(tex_path)
-
-    output_path = (
-        Path(output_path)
-        if output_path
-        else tex_path.with_suffix(".pdf")
-    )
-    output_path.parent.mkdir(parents=True, exist_ok=True)
-
-    latexmk = shutil.which("latexmk")
-    xelatex = shutil.which("xelatex")
-    pdflatex = shutil.which("pdflatex")
-
-    if not any((latexmk, xelatex, pdflatex)):
-        raise FileNotFoundError(
-            "No LaTeX engine found (latexmk, xelatex, or pdflatex)",
-        )
-
-    with tempfile.TemporaryDirectory(prefix="aptivi-latex-") as tmp:
-        tmpdir = Path(tmp)
-        cwd = tex_path.parent
-
-        if latexmk:
-            cmd = [
-                latexmk,
-                "-cd",
-                "-interaction=nonstopmode",
-                "-halt-on-error",
-                "-file-line-error",
-                f"-output-directory={tmpdir}",
-            ]
-
-            if xelatex:
-                cmd.append("-xelatex")
-
-            else:
-                cmd.append("-pdf")
-            cmd.append(tex_path.name)
-            proc = subprocess.run(
-                cmd,
-                cwd=cwd,
-                capture_output=True,
-                text=True,
-            )
-
-            if proc.returncode != 0:
-                raise RuntimeError(
-                    (proc.stdout + "\n" + proc.stderr).strip(),
-                )
-
-        else:
-            engine = xelatex or pdflatex
-            assert engine is not None
-            cmd = [
-                engine,
-                "-interaction=nonstopmode",
-                "-halt-on-error",
-                "-file-line-error",
-                f"-output-directory={tmpdir}",
-                tex_path.name,
-            ]
-            proc = subprocess.run(
-                cmd,
-                cwd=cwd,
-                capture_output=True,
-                text=True,
-            )
-
-            if proc.returncode != 0:
-                raise RuntimeError(
-                    (proc.stdout + "\n" + proc.stderr).strip(),
-                )
-            # A second pass helps resolve references when latexmk is unavailable.
-            proc = subprocess.run(
-                cmd,
-                cwd=cwd,
-                capture_output=True,
-                text=True,
-            )
-
-            if proc.returncode != 0:
-                raise RuntimeError(
-                    (proc.stdout + "\n" + proc.stderr).strip(),
-                )
-
-        produced = tmpdir / tex_path.with_suffix(".pdf").name
-
-        if not produced.exists():
-            raise RuntimeError(
-                f"LaTeX compile finished without producing {produced.name}",
-            )
-
-        shutil.copy2(produced, output_path)
-
-        return output_path
-
 
 def ingest_resume_source(src: Path) -> dict[str, Path]:
-    """Copy a source resume into the Aptivi profile directory.
+    """
+    Copy a source resume into the Aptivi profile directory.
 
     Returns a mapping of artifact name to written path.
     """
     src = Path(src).expanduser().resolve()
 
-    if not src.exists():
+    if not src.is_file():
         raise FileNotFoundError(src)
 
     artifacts: dict[str, Path] = {}
     suffix = src.suffix.lower()
 
     if suffix == ".txt":
-        shutil.copy2(src, RESUME_PATH)
-        artifacts["resume_txt"] = RESUME_PATH
+        if src != config_paths.RESUME_PATH.resolve():
+            shutil.copy2(src, config_paths.RESUME_PATH)
+        artifacts["resume_txt"] = config_paths.RESUME_PATH
 
     elif suffix == ".pdf":
-        shutil.copy2(src, RESUME_PDF_PATH)
-        artifacts["resume_pdf"] = RESUME_PDF_PATH
+        if src != config_paths.RESUME_PDF_PATH.resolve():
+            shutil.copy2(src, config_paths.RESUME_PDF_PATH)
+        artifacts["resume_pdf"] = config_paths.RESUME_PDF_PATH
 
     elif suffix == ".tex":
-        shutil.copy2(src, RESUME_TEX_PATH)
-        artifacts["resume_tex"] = RESUME_TEX_PATH
+        if src != config_paths.RESUME_TEX_PATH.resolve():
+            shutil.copy2(src, config_paths.RESUME_TEX_PATH)
+        artifacts["resume_tex"] = config_paths.RESUME_TEX_PATH
 
         extracted = extract_text_from_latex(src.read_text(encoding="utf-8"))
-        RESUME_PATH.write_text(extracted + "\n", encoding="utf-8")
-        artifacts["resume_txt"] = RESUME_PATH
-
-        try:
-            compile_latex_to_pdf(RESUME_TEX_PATH, RESUME_PDF_PATH)
-            artifacts["resume_pdf"] = RESUME_PDF_PATH
-
-        except Exception as exc:
-            log.warning("LaTeX resume compile failed: %s", exc)
+        config_paths.RESUME_PATH.write_text(extracted + "\n", encoding="utf-8")
+        artifacts["resume_txt"] = config_paths.RESUME_PATH
 
     else:
         raise ValueError(

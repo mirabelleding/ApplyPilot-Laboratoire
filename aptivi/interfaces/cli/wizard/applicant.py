@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import json
-import shutil
 from pathlib import Path
 
 from rich.console import Console
@@ -9,11 +8,7 @@ from rich.panel import Panel
 from rich.prompt import Confirm, IntPrompt, Prompt
 
 from aptivi.documents.resume import ingest_resume_source
-from aptivi.runtime.config.paths import (
-    PROFILE_PATH,
-    RESUME_PATH,
-    RESUME_PDF_PATH,
-)
+from aptivi.runtime.config.paths import PROFILE_PATH
 from aptivi.runtime.config.schemas import ProfileConfig, validate_config
 from aptivi.runtime.infrastructure.security import private_write_text
 
@@ -21,84 +16,36 @@ console = Console()
 
 
 def _setup_resume() -> None:
-    """Prompt for resume file and copy into APP_DIR."""
     console.print(Panel(
-        "[bold]Step 1: Resume[/bold]\n"
-        "Point to your master resume file (.txt, .pdf, or .tex).\n"
-        "LaTeX resumes will be copied, converted to text for AI stages, and compiled to PDF when possible."
+        "[bold]Step 1: Résumé[/bold]\n"
+        "Supply your existing résumé PDF and matching text or LaTeX source.\n"
+        "Aptivi does not generate application documents."
     ))
 
-    while True:
-        path_str = Prompt.ask("Resume file path")
-        src = Path((
-            path_str
-            .strip()
-            .strip('"')
-            .strip("'")
-        )).expanduser().resolve()
-
-        if not src.exists():
-            console.print(f"[red]File not found:[/red] {src}")
-            continue
-
-        suffix = src.suffix.lower()
-
-        if suffix not in (".txt", ".pdf", ".tex"):
-            console.print(
-                "[red]Unsupported format.[/red] Provide a .txt, .pdf, or .tex file.",
-            )
-            continue
-
-        if suffix == ".pdf":
-            shutil.copy2(src, RESUME_PDF_PATH)
-            console.print(
-                f"[green]Copied to {RESUME_PDF_PATH}[/green]",
-            )
-
-            # Also ask for a plain-text version for LLM consumption
-            txt_path_str = Prompt.ask(
-                "Plain-text version of your resume (.txt)",
+    for label, suffixes in (
+        ("Master résumé PDF", (".pdf",)),
+        ("Matching résumé text or LaTeX", (".txt", ".tex")),
+    ):
+        while True:
+            path_str = Prompt.ask(
+                f"{label} (leave blank to skip)",
                 default="",
-            )
+            ).strip()
 
-            if txt_path_str.strip():
-                txt_src = Path((
-                    txt_path_str
-                    .strip()
-                    .strip('"')
-                    .strip("'")
-                )).expanduser().resolve()
+            if not path_str:
+                break
 
-                if txt_src.exists():
-                    shutil.copy2(txt_src, RESUME_PATH)
-                    console.print(
-                        f"[green]Copied to {RESUME_PATH}[/green]",
-                    )
+            src = Path(path_str.strip('"').strip("'")).expanduser()
 
-                else:
-                    console.print(
-                        "[yellow]File not found, skipping plain-text copy.[/yellow]",
-                    )
-
-        else:
-            artifacts = ingest_resume_source(src)
-
-            for label, path in artifacts.items():
+            if not src.is_file() or src.suffix.lower() not in suffixes:
                 console.print(
-                    f"[green]Created {label.replace('_', ' ')}:[/green] {path}",
+                    f"[red]Supply an existing {' or '.join(suffixes)} file.[/red]",
                 )
+                continue
 
-            if suffix == ".tex" and RESUME_PDF_PATH.exists():
-                console.print(
-                    f"[green]Compiled LaTeX resume to:[/green] {RESUME_PDF_PATH}",
-                )
-
-            elif suffix == ".tex":
-                console.print(
-                    '[yellow]LaTeX source copied, but PDF compilation was skipped or '
-                    'failed.[/yellow]',
-                )
-        break
+            for name, path in ingest_resume_source(src).items():
+                console.print(f"[green]Stored {name}:[/green] {path}")
+            break
 
 
 def _ask_nonempty(message: str, **kwargs) -> str:
@@ -152,7 +99,8 @@ def _setup_profile() -> dict:
     """Walk through profile questions and return a nested profile dict."""
     console.print(
         Panel(
-            "[bold]Step 2: Profile[/bold]\nTell Aptivi about yourself. This powers scoring, tailoring, and auto-fill.",
+            "[bold]Step 2: Profile[/bold]\nTell Aptivi about yourself. "
+            "This supports scoring and auto-fill.",
         ),
     )
 
@@ -330,23 +278,22 @@ def _setup_profile() -> dict:
         "tools": [s.strip() for s in tools.split(",") if s.strip()],
     }
 
-    # -- Resume Facts (preserved truths for tailoring) --
+    # -- Applicant résumé facts --
     console.print("\n[bold cyan]Resume Facts[/bold cyan]")
     console.print(
-        '[dim]These are preserved exactly during resume tailoring — the AI will never '
-        'change them.[/dim]',
+        "[dim]Record only human-confirmed résumé facts.[/dim]",
     )
     companies = Prompt.ask(
-        "Companies to always keep (comma-separated)",
+        "Companies (comma-separated)",
         default="",
     )
     projects = Prompt.ask(
-        "Projects to always keep (comma-separated)",
+        "Projects (comma-separated)",
         default="",
     )
-    school = Prompt.ask("School name(s) to preserve", default="")
+    school = Prompt.ask("School name(s)", default="")
     metrics = Prompt.ask(
-        "Real metrics to preserve (e.g. '99.9% uptime, 50k users')",
+        "Verified metrics (e.g. '99.9% uptime, 50k users')",
         default="",
     )
     profile["resume_facts"] = {

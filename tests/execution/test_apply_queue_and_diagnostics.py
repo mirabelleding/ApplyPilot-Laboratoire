@@ -5,12 +5,10 @@ from aptivi.automation.apply import management
 from aptivi.automation.apply.execution import scheduling
 from aptivi.runtime.config import loaders as config_loaders
 from aptivi.runtime.config import paths as config_paths
-from aptivi.runtime.config import settings as config_settings
 from aptivi.vacancies import storage as database
 
 
 def test_previously_manual_domain_is_acquired(monkeypatch, tmp_path):
-    monkeypatch.setattr(config_settings, "TAILOR_RESUME", False)
     monkeypatch.setenv("APTIVI_GMAIL_ENABLED", "false")
     path = tmp_path / "jobs.db"
     conn = database.init_db(path)

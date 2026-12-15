@@ -5,7 +5,8 @@ from pathlib import Path
 
 
 def get_chrome_path() -> str:
-    """Auto-detect Chrome/Chromium executable path, cross-platform.
+    """
+    Auto-detect Chrome/Chromium executable path, cross-platform.
 
     Override with CHROME_PATH environment variable.
     """
@@ -30,7 +31,7 @@ def get_chrome_path() -> str:
             )) / "Google/Chrome/Application/chrome.exe",
         ]
 
-    elif system == "Darwin":
+    elif system == "Darwin": # macOS
         candidates = [
             Path(
                 "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",

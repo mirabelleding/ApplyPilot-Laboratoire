@@ -34,12 +34,12 @@ def _set_env_var(key: str, value: str) -> None:
 
 
 def _setup_ai_features() -> None:
-    """Ask about AI scoring/tailoring — optional LLM configuration."""
+    """Ask about AI scoring — optional LLM configuration."""
     console.print(Panel(
         "[bold]Step 4: AI Features (optional)[/bold]\n"
-        "An LLM powers job scoring, resume tailoring, and cover letters.\n"
+        "An LLM powers job scoring and assisted job-description extraction.\n"
         "Without this, you can still discover and enrich jobs.\n"
-        "Codex is available here as a tailoring provider."
+        "Codex is available here as a scoring provider."
     ))
 
     if not Confirm.ask("Enable AI-powered job scoring?", default=True):
@@ -93,8 +93,7 @@ def _setup_ai_features() -> None:
         env_lines.append("LLM_PROVIDER=codex")
         env_lines.append(f"LLM_MODEL={model}")
         console.print(
-            '[yellow]Codex selected.[/yellow] This configures scoring, tailoring, and '
-            'cover letters.'
+            "[yellow]Codex selected.[/yellow] This configures scoring."
         )
         ok, detail = _check_codex_login()
 
@@ -121,15 +120,6 @@ def _setup_ai_features() -> None:
                     console.print(
                         f"[yellow]Codex login still missing.[/yellow] {detail}",
                     )
-
-    tailor_resume = Confirm.ask(
-        "Enable resume tailoring?",
-        default=True,
-    )
-
-    env_lines.append(
-        f"APTIVI_TAILOR_RESUME={str(tailor_resume).lower()}"
-    )
 
     for line in env_lines:
         if "=" in line and not line.startswith("#"):
@@ -159,8 +149,7 @@ def _setup_auto_apply() -> None:
         default=True,
     ):
         console.print(
-            '[dim]You can apply manually using the tailored resumes Aptivi '
-            'generates.[/dim]',
+            "[dim]You can apply manually using your own résumé.[/dim]",
         )
 
         return

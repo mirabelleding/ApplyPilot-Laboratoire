@@ -5,6 +5,7 @@ import sys
 import pytest
 from aptivi.automation.apply.prompt import builder as prompt
 from aptivi.runtime.config import loaders as config_loaders
+from aptivi.runtime.config import paths as config_paths
 from aptivi.runtime.config import settings as config_settings
 
 
@@ -36,7 +37,6 @@ def _read_configuration(*, ignore_dotenv: bool = False):
 def test_simplify_configuration(monkeypatch, tmp_path, value, expected):
     monkeypatch.setenv("APTIVI_DIR", str(tmp_path))
     monkeypatch.delenv("APTIVI_SIMPLIFY_ENABLED", raising=False)
-    monkeypatch.setenv("APTIVI_TAILOR_RESUME", "true")
 
     if value is not None:
         monkeypatch.setenv("APTIVI_SIMPLIFY_ENABLED", value)
@@ -52,7 +52,6 @@ def test_simplify_configuration(monkeypatch, tmp_path, value, expected):
 def test_simplify_invalid_configuration(monkeypatch, tmp_path):
     monkeypatch.setenv("APTIVI_DIR", str(tmp_path))
     monkeypatch.setenv("APTIVI_SIMPLIFY_ENABLED", "yes")
-    monkeypatch.setenv("APTIVI_TAILOR_RESUME", "true")
     result = _read_configuration(ignore_dotenv=True)
     assert result.returncode != 0
     assert "APTIVI_SIMPLIFY_ENABLED must be true or false" in result.stderr
@@ -61,7 +60,6 @@ def test_simplify_invalid_configuration(monkeypatch, tmp_path):
 def test_simplify_configuration_from_dotenv(monkeypatch, tmp_path):
     monkeypatch.setenv("APTIVI_DIR", str(tmp_path))
     monkeypatch.delenv("APTIVI_SIMPLIFY_ENABLED", raising=False)
-    monkeypatch.setenv("APTIVI_TAILOR_RESUME", "true")
     (tmp_path / "settings").mkdir(parents=True)
     (tmp_path / "settings" / ".env").write_text(
         "APTIVI_SIMPLIFY_ENABLED=true\n", encoding="utf-8",
@@ -74,7 +72,6 @@ def test_simplify_configuration_from_dotenv(monkeypatch, tmp_path):
 def test_environment_overrides_dotenv(monkeypatch, tmp_path):
     monkeypatch.setenv("APTIVI_DIR", str(tmp_path))
     monkeypatch.setenv("APTIVI_SIMPLIFY_ENABLED", "false")
-    monkeypatch.setenv("APTIVI_TAILOR_RESUME", "true")
     (tmp_path / "settings").mkdir(parents=True)
     (tmp_path / "settings" / ".env").write_text(
         "APTIVI_SIMPLIFY_ENABLED=true\n", encoding="utf-8",
@@ -103,10 +100,15 @@ def test_prompt_selects_completion_workflow(
     )
     resume = tmp_path / "resume.pdf"
     resume.write_bytes(b"%PDF-1.4\n")
+    resume_text = tmp_path / "resume.txt"
+    resume_text.write_text("Resume text", encoding="utf-8")
+    monkeypatch.setattr(config_paths, "RESUME_PATH", resume_text)
+    monkeypatch.setattr(config_paths, "RESUME_PDF_PATH", resume)
     job = {
         "title": "Software Engineer",
         "url": "https://example.com/job",
-        "tailored_resume_path": str(resume),
+        "tailored_resume_path": str(tmp_path / "obsolete.pdf"),
+        "cover_letter_path": str(tmp_path / "obsolete-cover.pdf"),
     }
     profile = {
         "personal": {
@@ -118,7 +120,7 @@ def test_prompt_selects_completion_workflow(
         "compensation": {"salary_expectation": 100000},
     }
     text = prompt.build_prompt(
-        job, "Resume text",
+        job,
         worker_dir=tmp_path / "worker",
         dry_run=dry_run,
         profile=profile,
@@ -136,10 +138,9 @@ def test_prompt_selects_completion_workflow(
         "Do not generate, tailor, rename, reconstruct or convert documents"
         in text
     )
-    assert (
-        "only to meet" in text
-        and "an explicit mandatory employer requirement" in text
-    )
+    assert "Do not compose a cover letter." in text
+    assert "Resume text" in text
+    assert "obsolete" not in text
     assert "Do not manufacture a new document" in text
     assert "If identity\n  cannot be established" not in text
     assert "PRIMARY AUTOFILL AND COMPLETION" not in text

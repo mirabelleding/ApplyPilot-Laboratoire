@@ -250,20 +250,12 @@ def _prepare_session(
     job, port, worker_id, model, dry_run, save_page, log_dir,
     agent, dashboard, attempt_id=None,
 ):
-    resume_path = job.get("tailored_resume_path")
-    txt_path = Path(resume_path).with_suffix(".txt") if resume_path else None
-    resume_text = ""
-
-    if txt_path and txt_path.exists():
-        resume_text = txt_path.read_text(encoding="utf-8")
-
     worker_dir = reset_worker_dir(worker_id)
     profile = config_loaders.load_profile()
     secrets = known_secrets(profile)
 
     agent_prompt = prompt_mod.build_prompt(
         job=job,
-        tailored_resume=resume_text,
         worker_dir=worker_dir,
         save_page=save_page,
         dry_run=dry_run,

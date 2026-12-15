@@ -3,7 +3,6 @@ import sqlite3
 import pytest
 from aptivi.automation.apply.execution import scheduling
 from aptivi.runtime.config import loaders as config_loaders
-from aptivi.runtime.config import settings as config_settings
 from aptivi.vacancies.exclusions import (
     EmployerExclusions,
     normalize_employer,
@@ -79,7 +78,7 @@ def test_discovery_and_reversible_queues(excluded_db):
         "SELECT COUNT(*) FROM eligible_jobs_work_queue",
     ).fetchone()[0] == 2
     assert (
-        get_jobs_by_stage(conn, "pending_tailor", min_score=7)
+        get_jobs_by_stage(conn, "pending_apply", min_score=7)
         == []
     )
     search["exclude_employers"] = []
@@ -88,7 +87,7 @@ def test_discovery_and_reversible_queues(excluded_db):
         "SELECT COUNT(*) FROM eligible_jobs_work_queue",
     ).fetchone()[0] == 3
     assert (
-        len(get_jobs_by_stage(conn, "pending_tailor", min_score=7))
+        len(get_jobs_by_stage(conn, "pending_apply", min_score=7))
         == 1
     )
 
@@ -115,7 +114,6 @@ def test_alias_exclusion_and_targeted_application(
         "SELECT COUNT(*) FROM eligible_jobs_work_queue",
     ).fetchone()[0] == 0
     monkeypatch.setattr(scheduling, "get_connection", lambda: conn)
-    monkeypatch.setattr(config_settings, "TAILOR_RESUME", False)
     assert scheduling.acquire_job(target_url=url) is None
     assert scheduling.acquire_job() is None
     assert conn.execute(

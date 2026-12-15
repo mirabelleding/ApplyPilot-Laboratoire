@@ -15,7 +15,7 @@ from bs4 import BeautifulSoup
 from aptivi.runtime.config import loaders as config_loaders
 from aptivi.runtime.config import paths as config_paths
 from aptivi.runtime.infrastructure.rate_limit import budget_for
-from aptivi.vacancies.discovery.ats.freshness import (
+from aptivi.vacancies.discovery.ats.lifecycle import (
     fresh_enough,
     posting_key,
     reconcile_snapshot,
@@ -93,10 +93,13 @@ def load_employers(provider: str) -> dict:
             )
 
             try:
-                data = yaml.safe_load(path.read_text(encoding="utf-8"))
+                data = yaml.safe_load(
+                    path.read_text(encoding="utf-8")
+                )
 
             except yaml.YAMLError:
                 raise ConfigError(f"{path}: invalid YAML") from None
+
             validate_config(data, EmployerRegistry, str(path))
             employers.update(data.get("employers", {}))
 
@@ -286,6 +289,7 @@ def run_ats_crawl(
     exclusions = EmployerExclusions(search)
     employers = {slug: meta for slug, meta in employers.items()
                  if not exclusions.matches(meta.get("name") or slug)}
+
     max_tier = search.get("ats_max_tier", 99)
     tiers = search.get("tiers")
     queries = [q["query"] for q in search.get("queries", [])

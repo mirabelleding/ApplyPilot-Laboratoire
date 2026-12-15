@@ -11,7 +11,6 @@ console = Console()
 
 STAGE_ORDER = (
     "discover", "enrich", "score",
-    "tailor", "cover", "pdf",
 )
 
 
@@ -23,11 +22,6 @@ STAGE_META: dict[str, dict] = {
         "desc": "Detail enrichment (full descriptions + apply URLs)",
     },
     "score":    {"desc": "LLM scoring (fit 1-10)"},
-    "tailor":   {"desc": "Resume tailoring (LLM + validation)"},
-    "cover":    {"desc": "Cover letter generation"},
-    "pdf":      {
-        "desc": "PDF conversion (tailored resumes + cover letters)",
-    },
 }
 
 
@@ -35,9 +29,6 @@ _UPSTREAM: dict[str, str | None] = {
     "discover": None,
     "enrich":   "discover",
     "score":    "enrich",
-    "tailor":   "score",
-    "cover":    "tailor",
-    "pdf":      "cover",
 }
 
 
@@ -153,70 +144,10 @@ def _run_score(attempted: set[str] | None = None) -> dict:
         return {"status": f"error: {e}"}
 
 
-def _run_tailor(
-    min_score: int = 7,
-    validation_mode: str = "normal",
-) -> dict:
-    """Stage: Resume tailoring — generate tailored resumes for high-fit jobs."""
-
-    try:
-        from aptivi.documents.tailoring import run_tailoring
-        run_tailoring(
-            min_score=min_score,
-            validation_mode=validation_mode,
-        )
-
-        return {"status": "ok"}
-
-    except Exception as e:
-        log.error("Tailoring failed: %s", e)
-
-        return {"status": f"error: {e}"}
-
-
-def _run_cover(
-    min_score: int = 7,
-    validation_mode: str = "normal",
-) -> dict:
-    """Stage: Cover letter generation."""
-
-    try:
-        from aptivi.documents.cover_letter import run_cover_letters
-        run_cover_letters(
-            min_score=min_score,
-            validation_mode=validation_mode,
-        )
-
-        return {"status": "ok"}
-
-    except Exception as e:
-        log.error("Cover letter generation failed: %s", e)
-
-        return {"status": f"error: {e}"}
-
-
-def _run_pdf() -> dict:
-    """Stage: PDF conversion — convert tailored resumes and cover letters to PDF."""
-
-    try:
-        from aptivi.documents.pdf import batch_convert
-        batch_convert()
-
-        return {"status": "ok"}
-
-    except Exception as e:
-        log.error("PDF conversion failed: %s", e)
-
-        return {"status": f"error: {e}"}
-
-
 _STAGE_RUNNERS: dict[str, callable] = {
     "discover": _run_discover,
     "enrich":   _run_enrich,
     "score":    _run_score,
-    "tailor":   _run_tailor,
-    "cover":    _run_cover,
-    "pdf":      _run_pdf,
 }
 
 

@@ -24,8 +24,6 @@ GMAIL_DIR = APP_DIR / "gmail"
 GMAIL_CREDENTIALS_PATH = GMAIL_DIR / "credentials.json"
 GMAIL_TOKEN_PATH = GMAIL_DIR / "token.json"
 
-TAILORED_DIR = APP_DIR / "tailored_resumes"
-COVER_LETTER_DIR = APP_DIR / "cover_letters"
 LOG_DIR = APP_DIR / "logs"
 REVIEW_DIR = APP_DIR / "reviews"
 

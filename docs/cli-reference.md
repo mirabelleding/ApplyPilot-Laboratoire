@@ -20,7 +20,7 @@ aptivi run discover enrich score   # Execute selected stages
 aptivi run --dry-run               # Preview stages without execution
 ```
 
-Available stages: `discover`, `enrich`, `score`, `tailor`, `cover`, `pdf`.
+Available stages: `discover`, `enrich`, `score`.
 
 #### Discovery Providers
 
@@ -54,20 +54,6 @@ aptivi run discover enrich score \
     --discovery-workers 2 \
     --enrichment-workers 4
 ```
-
-#### Document Preparation
-
-```bash
-aptivi run --min-score 8         # Minimum score for tailoring and cover letters
-aptivi run --validation strict   # Document validation mode
-```
-
-Supported validation modes:
-
-- `lenient`: Skip LLM validation and ignore banned words.
-- `normal`: Standard document validation (default).
-- `strict`: Enforce strict document validation.
-
 
 ### Application Execution
 
@@ -138,4 +124,4 @@ aptivi status --min-score 8     # Set the application readiness threshold
 aptivi dashboard                # Open the HTML dashboard
 ```
 
-The pipeline overview adapts to the résumé tailoring configuration. Tailoring and cover letter statistics are omitted when tailoring is disabled.
+Application readiness is based on vacancy eligibility and the configured fit threshold, not the existence of generated documents.

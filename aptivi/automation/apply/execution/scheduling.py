@@ -3,7 +3,6 @@ import sqlite3
 from datetime import datetime, timedelta, timezone
 from urllib.parse import urlsplit
 
-from aptivi.runtime.config import paths as config_paths
 from aptivi.runtime.config import settings as config_settings
 from aptivi.vacancies.storage.connection import get_connection
 
@@ -21,8 +20,6 @@ def acquire_job(
     dry_run: bool = False,
 ) -> dict | None:
     """Atomically acquire the next eligible job from the application queue."""
-    tailor_resume = config_settings.TAILOR_RESUME
-
     ready_status = (
         "apply_status IS NULL"
         if dry_run
@@ -60,21 +57,18 @@ def acquire_job(
                 return None
 
             row = conn.execute("""
-                SELECT url, title, site, employer, application_url, tailored_resume_path,
-                       fit_score, location, full_description, cover_letter_path,
+                SELECT url, title, site, employer, application_url,
+                       fit_score, location, full_description,
                        apply_status, last_attempted_at
                 FROM eligible_jobs_work_queue
                 WHERE url = ?
-                  AND (NOT ? OR tailored_resume_path IS NOT NULL)
                   AND applied_at IS NULL
                   AND unique_application_candidate(url, application_url)
                   AND unique_employer_candidate(url, application_url, site)
                   AND available_ats_candidate(url, application_url)
                   AND (apply_status IS NULL OR apply_status IN ('failed', 'dry_run'))
                 LIMIT 1
-            """, (
-                target, tailor_resume
-            )).fetchone()
+            """, (target,)).fetchone()
 
         else:
             blocked_sites, blocked_patterns = _load_blocked()
@@ -84,7 +78,6 @@ def acquire_job(
             ).isoformat()
 
             params: list = [
-                tailor_resume,
                 retry_before,
                 config_settings.DEFAULTS["max_apply_attempts"],
                 min_score,
@@ -106,12 +99,11 @@ def acquire_job(
                 params.extend(blocked_patterns)
 
             row = conn.execute(f"""
-                SELECT url, title, site, employer, application_url, tailored_resume_path,
-                       fit_score, location, full_description, cover_letter_path,
+                SELECT url, title, site, employer, application_url,
+                       fit_score, location, full_description,
                        apply_status, last_attempted_at
                 FROM eligible_jobs_work_queue
-                WHERE (NOT ? OR tailored_resume_path IS NOT NULL)
-                  AND applied_at IS NULL
+                WHERE applied_at IS NULL
                   AND unique_application_candidate(url, application_url)
                   AND unique_employer_candidate(url, application_url, site)
                   AND available_ats_candidate(url, application_url)
@@ -150,12 +142,7 @@ def acquire_job(
 
         conn.commit()
 
-        job = dict(row)
-
-        if not tailor_resume:
-            job["tailored_resume_path"] = str(config_paths.RESUME_PDF_PATH)
-
-        return job
+        return dict(row)
 
     except Exception:
         conn.rollback()

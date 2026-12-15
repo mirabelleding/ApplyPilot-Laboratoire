@@ -7,15 +7,15 @@ import pytest
 from aptivi.automation.learning.experiential_learning import (
     experience_store as store,
 )
+from aptivi.automation.learning.experiential_learning.reward import (
+    efficiency_reward,
+    success_reward,
+)
 from aptivi.automation.learning.experiential_learning.selection import (
     Candidate,
     Posterior,
     rank_candidates,
     thompson_rank,
-)
-from aptivi.automation.learning.experiential_learning.reward import (
-    efficiency_reward,
-    success_reward,
 )
 
 LESSON = {

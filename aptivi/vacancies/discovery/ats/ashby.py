@@ -4,7 +4,7 @@ from aptivi.vacancies.discovery.ats.crawler import (
     plain_text,
     run_ats_crawl,
 )
-from aptivi.vacancies.discovery.ats.freshness import timestamp
+from aptivi.vacancies.discovery.ats.lifecycle import timestamp
 
 
 def fetch_board(slug: str, meta: dict) -> list[dict]:

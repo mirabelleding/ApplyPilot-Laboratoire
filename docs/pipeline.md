@@ -7,12 +7,9 @@ Aptivi separates vacancy discovery and application preparation from autonomous a
 | Discover | Multi-source vacancy discovery, canonical deduplication, and availability tracking |
 | Enrich | Extraction and consolidation of job descriptions |
 | Score | LLM-based evaluation of candidate–position compatibility |
-| Tailor | Position-specific résumé adaptation |
-| Cover | Generation of targeted cover letters |
-| PDF | Conversion of application documents to PDF |
 | Apply | Autonomous browser-driven application execution |
 
-Stages can be executed independently or combined into an integrated workflow. Résumé tailoring, cover letter generation, and automated submission are optional, allowing the pipeline to accommodate different application strategies.
+Discovery, enrichment, and scoring can be executed independently or combined into an integrated preparation workflow. Application execution is a separate command. Document generation is outside the pipeline's scope.
 
 ### 1. Discover
 
@@ -37,7 +34,7 @@ Retrieves complete job descriptions from discovered vacancies through a layered 
 2. CSS selector-based extraction
 3. LLM-assisted extraction for unrecognized page structures
 
-Enriched descriptions provide the contextual information required for compatibility assessment and application document preparation.
+Enriched descriptions provide the contextual information required for compatibility assessment and application execution.
 
 ### 3. Score
 
@@ -47,33 +44,11 @@ The model evaluates candidate suitability (1–10) and position desirability (0�
 
 The minimum score threshold determines eligibility for subsequent processing. Failed LLM invocations remain retryable rather than being interpreted as low-fit evaluations.
 
-### 4. Tailor
-
-Generates a position-specific résumé by reorganizing existing experience, emphasizing relevant qualifications, and incorporating appropriate terminology from the job description.
-
-Applicant-defined `resume_facts` and skill boundaries constrain the tailoring process, preserving factual accuracy without introducing unsupported qualifications or experience.
-
-The quality of generated résumés depends on the capabilities of the configured LLM. Factual constraints and validation mitigate unsupported modifications but do not guarantee the quality, relevance or presentation of generated content.
-
-When résumé tailoring is disabled, the original résumé is retained for application submission.
-
-### 5. Cover
-
-Generates a targeted cover letter based on the job description, applicant profile, and relevant professional experience.
-
-Cover letters are prepared in advance and made available to application agents where required.
-
-### 6. PDF
-
-Converts prepared résumés and cover letters into PDF documents for
-application submission.
-
-Document conversion is executed independently of the application agent,
-allowing prepared materials to be reused across execution attempts.
-
-### 7. Apply
+### 4. Apply
 
 Executes applications through the configured Claude Code or Codex agent, using Playwright MCP for browser interaction.
+
+The supplied master résumé is reused without modification. Mandatory narrative answers must come from human-authored knowledge; missing documents or unresolved answers require human review.
 
 Application execution encompasses:
 

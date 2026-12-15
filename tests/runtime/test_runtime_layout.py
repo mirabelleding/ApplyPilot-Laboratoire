@@ -15,8 +15,6 @@ def test_ensure_dirs_does_not_create_optional_document_dirs(
         "APPLY_WORKER_DIR": "apply-workers",
         "REVIEW_DIR": "reviews",
         "GMAIL_DIR": "gmail",
-        "TAILORED_DIR": "tailored_resumes",
-        "COVER_LETTER_DIR": "cover_letters",
     }.items():
         monkeypatch.setattr(config_paths, key, tmp_path / name)
     ensure_dirs()

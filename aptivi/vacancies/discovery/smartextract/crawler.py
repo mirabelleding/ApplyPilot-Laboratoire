@@ -4,7 +4,6 @@ import sqlite3
 import sys
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from datetime import datetime, timezone
 from urllib.parse import quote_plus
 
 import yaml

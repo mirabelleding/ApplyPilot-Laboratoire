@@ -7,16 +7,16 @@ from itertools import groupby
 from pathlib import Path
 from random import Random
 
+from aptivi.automation.learning.experiential_learning.reward import (
+    METRICS,
+    efficiency_reward,
+    success_reward,
+)
 from aptivi.automation.learning.experiential_learning.selection import (
     Candidate,
     Posterior,
     rank_candidates,
     thompson_rank,
-)
-from aptivi.automation.learning.experiential_learning.reward import (
-    METRICS,
-    efficiency_reward,
-    success_reward,
 )
 
 logger = logging.getLogger(__name__)

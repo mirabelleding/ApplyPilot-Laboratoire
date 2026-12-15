@@ -17,7 +17,7 @@ Paths are relative to `aptivi/`.
 | Package | Responsibility |
 |---|---|
 | `vacancies/` | Vacancy identity, canonicalization, discovery, enrichment, scoring, and storage |
-| `documents/` | Résumé ingestion, tailoring, cover letters, validation, and PDF rendering |
+| `documents/` | Applicant-supplied résumé ingestion and text extraction |
 | `pipeline/` | Preparation stage orchestration |
 | `automation/ai/` | Agent protocol adapters, model clients, response parsing, and event normalization |
 | `automation/apply/` | Application management, prompts, outcome policies, and execution |
@@ -37,8 +37,8 @@ Package initializers expose public interfaces rather than contain implementation
 
 The preparation pipeline and application execution are separate orchestration
 layers. Persistent vacancy state provides the boundary between them; application
-workers do not need to repeat discovery, scoring, or document generation when
-claiming a prepared vacancy.
+workers do not need to repeat discovery or scoring when claiming a prepared
+vacancy.
 
 ```mermaid
 flowchart TD
@@ -46,11 +46,9 @@ flowchart TD
     Config --> Discover[Vacancy discovery]
     Discover --> Enrich[Description enrichment]
     Enrich --> Score[Bidirectional fit evaluation]
-    Score --> Documents[Optional document preparation]
     Discover --> Jobs[(jobs database)]
     Enrich --> Jobs
     Score --> Jobs
-    Documents --> Jobs
     Jobs --> Scheduler[Transactional vacancy acquisition]
     Config --> Scheduler
     Scheduler --> Workers[Application workers]
@@ -84,8 +82,9 @@ can resolve additional identity information.
 
 The scoring model evaluates candidate suitability and position desirability.
 The aggregate is computed programmatically using configurable weights rather
-than delegated to the model. Document preparation is optional; when résumé
-tailoring is disabled, application execution uses the original résumé.
+than delegated to the model. Application execution consumes the master résumé
+supplied by the applicant. Document authoring and rendering are external to the
+pipeline; missing mandatory documents or narrative answers require human resolution.
 
 See [Preparation Pipeline](https://mirabelleding.github.io/Aptivi-Laboratoire/docs/pipeline.html) for stage semantics and
 [Configuration](https://mirabelleding.github.io/Aptivi-Laboratoire/docs/configuration.html) for discovery policies and scoring settings.

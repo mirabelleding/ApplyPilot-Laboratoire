@@ -1,7 +1,6 @@
 import sqlite3
 from datetime import datetime, timezone
 
-from aptivi.runtime.config.settings import TAILOR_RESUME
 from aptivi.vacancies.exclusions import (
     EmployerExclusions,
     employer_name,
@@ -22,13 +21,12 @@ def get_stats(
 
     Args:
         conn: Database connection. Uses get_connection() if None.
-        min_score: Minimum fit score for ready-to-apply and pending-tailoring counts.
+        min_score: Minimum fit score for ready-to-apply counts.
 
     Returns:
         Dictionary with keys:
             total, by_site, pending_detail, with_description,
-            scored, unscored, tailored, untailored_eligible,
-            with_cover_letter, applied, score_distribution, application_counts,
+            scored, unscored, applied, score_distribution, application_counts,
             ready_to_apply
     """
 
@@ -103,35 +101,6 @@ def get_stats(
         (score, applied) for score, _, applied in dist_rows
     ]
 
-    # Tailoring stage
-    stats["tailored"] = conn.execute(
-        "SELECT COUNT(*) FROM jobs WHERE tailored_resume_path IS NOT NULL"
-    ).fetchone()[0]
-
-    stats["untailored_eligible"] = conn.execute(
-        "SELECT COUNT(*) FROM eligible_jobs_work_queue "
-        "WHERE fit_score >= ? AND full_description IS NOT NULL "
-        "AND tailored_resume_path IS NULL",
-        (min_score,),
-    ).fetchone()[0]
-
-    stats["tailor_exhausted"] = conn.execute(
-        "SELECT COUNT(*) FROM jobs "
-        "WHERE COALESCE(tailor_attempts, 0) >= 5 "
-        "AND tailored_resume_path IS NULL"
-    ).fetchone()[0]
-
-    # Cover letter stage
-    stats["with_cover_letter"] = conn.execute(
-        "SELECT COUNT(*) FROM jobs WHERE cover_letter_path IS NOT NULL"
-    ).fetchone()[0]
-
-    stats["cover_exhausted"] = conn.execute(
-        "SELECT COUNT(*) FROM jobs "
-        "WHERE COALESCE(cover_attempts, 0) >= 5 "
-        "AND (cover_letter_path IS NULL OR cover_letter_path = '')"
-    ).fetchone()[0]
-
     # Application stage
     stats["applied"] = conn.execute(
         "SELECT COUNT(*) FROM jobs WHERE applied_at IS NOT NULL"
@@ -159,8 +128,7 @@ def get_stats(
         WHERE apply_status IS NULL
           AND applied_at IS NULL
           AND fit_score >= ?
-          AND (NOT ? OR tailored_resume_path IS NOT NULL)
-    """, (min_score, TAILOR_RESUME)).fetchone()[0]
+    """, (min_score,)).fetchone()[0]
 
     return stats
 
@@ -234,7 +202,7 @@ def get_jobs_by_stage(conn: sqlite3.Connection | None = None,
 
     Args:
         conn: Database connection. Uses get_connection() if None.
-        stage: One of "discovered", "enriched", "scored", "tailored", "applied".
+        stage: One of "discovered", "enriched", "scored", "pending_apply", "applied".
         min_score: Minimum fit_score filter (only relevant for scored+ stages).
         limit: Maximum number of rows to return.
 
@@ -251,14 +219,9 @@ def get_jobs_by_stage(conn: sqlite3.Connection | None = None,
         "enriched": "full_description IS NOT NULL",
         "pending_score": "full_description IS NOT NULL AND fit_score IS NULL",
         "scored": "fit_score IS NOT NULL",
-        "pending_tailor": (
-            "fit_score >= ? AND full_description IS NOT NULL "
-            "AND tailored_resume_path IS NULL AND COALESCE(tailor_attempts, 0) < 5"
-        ),
-        "tailored": "tailored_resume_path IS NOT NULL",
         "pending_apply": (
-            "tailored_resume_path IS NOT NULL AND applied_at IS NULL "
-            "AND application_url IS NOT NULL"
+            "fit_score >= ? AND applied_at IS NULL "
+            "AND apply_status IS NULL"
         ),
         "applied": "applied_at IS NOT NULL",
     }
@@ -281,7 +244,7 @@ def get_jobs_by_stage(conn: sqlite3.Connection | None = None,
     if (
         min_score is not None
         and "fit_score" not in where
-        and stage in ("scored", "tailored", "applied")
+        and stage in ("scored", "applied")
     ):
         where += " AND fit_score >= ?"
         params.append(min_score)

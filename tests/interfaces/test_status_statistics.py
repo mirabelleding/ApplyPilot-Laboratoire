@@ -1,6 +1,3 @@
-from aptivi.vacancies.storage import repository
-
-"""Regression tests for dynamic application status reporting."""
 import sqlite3
 
 import pytest
@@ -23,7 +20,6 @@ def status_db(monkeypatch):
         "refresh_canonical_jobs",
         lambda conn: None,
     )
-    monkeypatch.setattr(repository, "TAILOR_RESUME", False)
     conn = sqlite3.connect(":memory:")
     conn.executescript("""
         CREATE TABLE jobs (
@@ -116,25 +112,12 @@ def test_default_threshold(status_db):
     )
 
 
-def test_tailoring_requirement(status_db, monkeypatch):
-    monkeypatch.setattr(repository, "TAILOR_RESUME", True)
-    assert database.get_stats(status_db)["ready_to_apply"] == 1
-    assert (
-        database.get_stats(status_db, min_score=10)["ready_to_apply"]
-        == 0
+def test_legacy_artifacts_do_not_affect_readiness(status_db):
+    before = database.get_stats(status_db)
+    status_db.execute(
+        "UPDATE jobs SET tailored_resume_path = 'obsolete.pdf'",
     )
-
-
-def test_pending_tailoring_threshold(status_db):
-    assert database.get_stats(
-        status_db,
-        min_score=8,
-    )["untailored_eligible"] == (
-        (
-            database.get_stats(status_db, min_score=7)["untailored_eligible"]
-            - 1
-        )
-    )
+    assert database.get_stats(status_db) == before
 
 
 def test_reset_reflected_immediately(status_db):
