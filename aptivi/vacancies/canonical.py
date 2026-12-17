@@ -4,7 +4,16 @@ import re
 from collections import defaultdict
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
+from sqlalchemy import Connection, or_, select
+
 from aptivi.vacancies.identity import ats_identity
+from aptivi.vacancies.storage.schema import (
+    canonical_sync,
+    canonical_vacancies,
+    job_aliases,
+    job_state,
+    jobs,
+)
 
 _JOB_ID = re.compile(
     r"(?:\d{3,}|[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})$",
@@ -137,70 +146,44 @@ def _representative_rank(row):
 
     # Preserve terminal, review and attempt state before scoring and enrichment.
     return (
-        -int(bool(row.get("applied_at") or status == "applied")),
-        -int(status == "in_progress"),
-        -int(status in {
-            "needs_review", "human_required", "manual", "excluded",
-        }),
-        -int(bool(status or row.get("apply_attempts"))),
-        -int(row.get("fit_score") is not None),
-        -int(bool(row.get("full_description"))),
         -int(
-            bool(row.get("ats_provider") or ats_identity(row["url"])),
+            bool(
+                row.get("applied_at")
+                or status == "applied"
+            )
+        ),
+        -int(status == "in_progress"),
+        -int(
+            status in {
+                "needs_review",
+                "human_required",
+                "manual",
+                "excluded",
+            }
+        ),
+        -int(
+            bool(
+                status
+                or row.get("apply_attempts")
+            )
+        ),
+        -int(
+            row.get("fit_score") is not None
+        ),
+        -int(
+            bool(
+                row.get("full_description")
+            )
+        ),
+        -int(
+            bool(
+                row.get("ats_provider")
+                or ats_identity(row["url"])
+            ),
         ),
         row.get("discovered_at") or "9999",
         row["url"],
     )
-
-
-def init_canonical_schema(conn):
-    """Create derived identity tables and dirty markers; source rows stay untouched."""
-    conn.execute("""CREATE TABLE IF NOT EXISTS canonical_vacancies (
-        canonical_id TEXT PRIMARY KEY, representative_url TEXT NOT NULL UNIQUE,
-        is_active INTEGER NOT NULL CHECK(is_active IN (0,1)), alias_count INTEGER NOT NULL)""")
-
-    conn.execute("""CREATE TABLE IF NOT EXISTS job_aliases (
-        url TEXT PRIMARY KEY, canonical_id TEXT NOT NULL REFERENCES canonical_vacancies(canonical_id))""")
-
-    conn.execute(
-        "CREATE INDEX IF NOT EXISTS idx_job_aliases_identity ON job_aliases(canonical_id)",
-    )
-
-    conn.execute(
-        'CREATE TABLE IF NOT EXISTS canonical_sync (id INTEGER PRIMARY KEY CHECK(id=1), '
-        'dirty INTEGER NOT NULL)',
-    )
-
-    conn.execute("INSERT OR IGNORE INTO canonical_sync VALUES (1,1)")
-
-    conn.execute("""CREATE VIEW IF NOT EXISTS jobs_work_queue AS
-        SELECT j.*, c.canonical_id FROM jobs AS j
-        JOIN canonical_vacancies AS c ON j.url=c.representative_url WHERE c.is_active=1""")
-
-    for action, name in (
-        ("INSERT", "insert"),
-        ("DELETE", "delete"),
-        (
-            'UPDATE OF url, application_url, ats_provider, is_active, last_checked_at, '
-            'apply_status, applied_at, apply_attempts, apply_error, full_description',
-            "update",
-        ),
-    ):
-        conn.execute(f"""CREATE TRIGGER IF NOT EXISTS canonical_dirty_{name} AFTER {action} ON jobs
-            BEGIN UPDATE canonical_sync SET dirty=1 WHERE id=1; END""")
-
-    # Re-evaluate representatives selected under the legacy artifact ranking.
-    if conn.execute(
-        "SELECT 1 FROM sqlite_master WHERE type='trigger' "
-        "AND name='canonical_dirty_alias_artifact'",
-    ).fetchone():
-        conn.execute("DROP TRIGGER canonical_dirty_alias_artifact")
-        conn.execute("UPDATE canonical_sync SET dirty=1 WHERE id=1")
-
-    conn.execute("""CREATE TRIGGER IF NOT EXISTS canonical_dirty_alias_score
-        AFTER UPDATE OF fit_score ON jobs
-        WHEN NOT EXISTS (SELECT 1 FROM canonical_vacancies WHERE representative_url=NEW.url)
-        BEGIN UPDATE canonical_sync SET dirty=1 WHERE id=1; END""")
 
 
 def _groups(rows):
@@ -208,7 +191,10 @@ def _groups(rows):
     parents = list(range(len(rows)))
     keys = [candidate_keys(row) for row in rows]
     ats_keys = [
-        {k for k in row_keys if k.startswith("ats:")}
+        {
+            k for k in row_keys
+            if k.startswith("ats:")
+        }
         for row_keys in keys
     ]
     def root(i):
@@ -233,9 +219,12 @@ def _groups(rows):
                     and ats_keys[a] != ats_keys[b]
                 ):
                     continue
+
                 parents[b] = a
                 ats_keys[a] |= ats_keys[b]
+
             owners[key].append(i)
+
     groups = defaultdict(list)
 
     for i,row in enumerate(rows):
@@ -244,94 +233,134 @@ def _groups(rows):
     return groups.values()
 
 
-def refresh_canonical_jobs(conn):
-    """Refresh dirty derived tables atomically; respect caller-owned transactions."""
+def refresh_canonical_jobs(conn: Connection) -> None:
+    """Refresh derived identity tables without committing the transaction."""
+    # SQLAlchemy's logical autobegin need not start a SQLite transaction.
+    # Reserve the writer before reading the dirty marker or source records.
+    # A caller that has already begun a transaction owns its reservation.
+    if not conn.connection.driver_connection.in_transaction:
+        conn.exec_driver_sql("BEGIN IMMEDIATE")
 
-    if not conn.execute("SELECT dirty FROM canonical_sync WHERE id=1").fetchone()[0]:
+    if not conn.scalar(
+        select(canonical_sync.c.dirty)
+        .where(canonical_sync.c.id == 1),
+    ):
         return
-    owns = not conn.in_transaction
+    rows = [
+        dict(row)
+        for row in conn.execute(
+            select(job_state)
+            .order_by(job_state.c.url),
+        ).mappings()
+    ]
+    vacancies, aliases = [], []
 
-    if owns:
-        conn.execute("BEGIN IMMEDIATE")
-
-    try:
-        if not conn.execute(
-            "SELECT dirty FROM canonical_sync WHERE id=1",
-        ).fetchone()[0]:
-            if owns:
-                conn.commit()
-
-            return
-        cursor = conn.execute(
-            "SELECT * FROM jobs WHERE url IS NOT NULL ORDER BY url",
+    for group in _groups(rows):
+        members = [row for row, _ in group]
+        identity = min(
+            set.union(
+                *(keys for _, keys in group)
+            ),
+            key=_key_rank,
         )
-        names = [column[0] for column in cursor.description]
-        rows = [dict(zip(names,row)) for row in cursor.fetchall()]
-        vacancies, aliases = [], []
+        rep = min(members, key=_representative_rank)
+        checked = [
+            row for row in members
+            if (
+                row.get("ats_provider")
+                and row.get("last_checked_at")
+            )
+        ]
+        # Confirmed ATS snapshots take precedence over aggregator status.
+        active = any(
+            row["is_active"]
+            for row in (checked or members)
+        )
 
-        for group in _groups(rows):
-            members = [row for row,_ in group]
-            identity = min(
-                set.union(*(keys for _,keys in group)),
-                key=_key_rank,
-            )
-            rep = min(members, key=_representative_rank)
-            checked = [
-                r
-                for r in members
-                if r.get("ats_provider") and r.get("last_checked_at")
-            ]
-            # A confirmed ATS snapshot is authoritative over an aggregator's unknown status.
-            active = any(
-                r.get("is_active",1)
-                for r in (checked or members)
-            )
-            vacancies.append(
-                (identity,rep["url"],int(active),len(members)),
-            )
-            aliases.extend((r["url"],identity) for r in members)
+        vacancies.append(
+            {
+                "canonical_id": identity,
+                "representative_job_id": rep["job_id"],
+                "is_active": int(active),
+                "alias_count": len(members),
+            }
+        )
+        aliases.extend(
+            {
+                "job_id": row["job_id"],
+                "canonical_id": identity,
+            } for row in members
+        )
 
-        conn.execute("DELETE FROM job_aliases")
-        conn.execute("DELETE FROM canonical_vacancies")
-        conn.executemany(
-            "INSERT INTO canonical_vacancies VALUES (?,?,?,?)",
+    conn.execute(
+        job_aliases.delete()
+    )
+    conn.execute(
+        canonical_vacancies.delete()
+    )
+
+    if vacancies:
+        conn.execute(
+            canonical_vacancies.insert(),
             vacancies,
         )
-        conn.executemany(
-            "INSERT INTO job_aliases VALUES (?,?)",
+        conn.execute(
+            job_aliases.insert(),
             aliases,
         )
-        conn.execute("UPDATE canonical_sync SET dirty=0 WHERE id=1")
 
-        if owns:
-            conn.commit()
-
-    except BaseException:
-        if owns:
-            conn.rollback()
-        raise
+    conn.execute(
+        canonical_sync.update()
+        .where(canonical_sync.c.id == 1)
+        .values(dirty=0),
+    )
 
 
-def is_current_work_item(conn, url):
-    """Recheck selected jobs before costly processing when concurrent discovery changes identity."""
+def is_current_work_item(conn: Connection, url: str) -> bool:
+    """Recheck eligibility before costly processing."""
+
     from aptivi.vacancies.exclusions import prepare_work_queue
-    prepare_work_queue(conn)
+    queue = prepare_work_queue(conn)
 
-    return conn.execute(
-        "SELECT 1 FROM eligible_jobs_work_queue WHERE url=?",
-        (url,),
-    ).fetchone() is not None
+    return conn.scalar(
+        select(queue.c.job_id)
+        .where(queue.c.url == url),
+    ) is not None
 
 
-def resolve_target(conn, target):
-    """Resolve a requested source alias without unsafe substring or wildcard matching."""
+def resolve_target(conn: Connection, target: str) -> str | None:
+    """Resolve an exact source alias or a strong vacancy identity."""
+
     refresh_canonical_jobs(conn)
-    exact = conn.execute("""SELECT DISTINCT c.representative_url FROM job_aliases a
-        JOIN jobs j ON j.url=a.url JOIN canonical_vacancies c ON c.canonical_id=a.canonical_id
-        WHERE j.url=? OR j.application_url=?""",(target,target)).fetchall()
+    representative = jobs.alias("representative")
+    stmt = (
+        select(representative.c.url)
+        .select_from(canonical_vacancies)
+        .join(
+            representative,
+            representative.c.job_id
+            == canonical_vacancies.c.representative_job_id,
+        )
+    )
+    exact = conn.scalars(
+        stmt.join(
+            job_aliases,
+            job_aliases.c.canonical_id
+            == canonical_vacancies.c.canonical_id,
+        )
+        .join(
+            job_state,
+            job_state.c.job_id == job_aliases.c.job_id
+        )
+        .where(or_(
+            job_state.c.url == target,
+            job_state.c.application_url == target,
+        ))
+        .distinct(),
+    ).all()
 
-    if len(exact)==1:
-        return exact[0][0]
+    if len(exact) == 1:
+        return exact[0]
 
     if exact:
         return None
@@ -339,9 +368,7 @@ def resolve_target(conn, target):
 
     if not key:
         return None
-    row = conn.execute(
-        "SELECT representative_url FROM canonical_vacancies WHERE canonical_id=?",
-        (key,),
-    ).fetchone()
 
-    return row[0] if row else None
+    return conn.scalar(
+        stmt.where(canonical_vacancies.c.canonical_id == key),
+    )

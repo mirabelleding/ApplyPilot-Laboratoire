@@ -3,6 +3,8 @@ from __future__ import annotations
 import re
 import unicodedata
 
+from sqlalchemy import Connection, Subquery, func, select
+
 _SUFFIXES = {
     "inc",
     "incorporated",
@@ -60,13 +62,15 @@ class EmployerExclusions:
         if search is None:
             from aptivi.runtime.config import loaders as config_loaders
             search = config_loaders.load_search_config()
-        self.names = frozenset(filter(
-            None,
-            map(
-                normalize_employer,
-                search.get("exclude_employers", []),
-            ),
-        ))
+        self.names = frozenset(
+            filter(
+                None,
+                map(
+                    normalize_employer,
+                    search.get("exclude_employers", []),
+                ),
+            )
+        )
 
     def matches(self, *names: object) -> bool:
         return any(
@@ -90,62 +94,105 @@ def structured_employer(entries: list) -> str | None:
             if (
                 types == "JobPosting"
                 or (isinstance(types, list) and "JobPosting" in types)
-            ):
-                if name := employer_name(value.get("hiringOrganization")):
-                    names[normalize_employer(name)] = name
+            ) and (name := employer_name(value.get("hiringOrganization"))):
+                names[normalize_employer(name)] = name
 
             if "@graph" in value:
                 visit(value["@graph"])
 
     visit(entries)
 
-    return next(iter(names.values())) if len(names) == 1 else None
+    return next(
+        iter(names.values())
+    ) if len(names) == 1 else None
 
 
 def remember_employer(
-    conn,
+    conn: Connection,
     url: str,
     name: object,
     *,
-    authoritative=False,
+    authoritative: bool = False,
 ) -> None:
     """Backfill a rediscovered row without changing its application history."""
+    from aptivi.vacancies.storage.schema import jobs
 
     if name := employer_name(name):
         expression = (
-            "?"
+            name
             if authoritative
-            else "COALESCE(NULLIF(employer, ''), ?)"
+            else func.coalesce(
+                func.nullif(
+                    jobs.c.employer,
+                    "",
+                ),
+                name,
+            )
         )
         conn.execute(
-            f"UPDATE jobs SET employer = {expression} WHERE url = ?",
-            (name, url),
+            jobs.update()
+            .where(jobs.c.url == url)
+            .values(employer=expression),
         )
 
 
-def prepare_work_queue(conn, search: dict | None = None) -> None:
-    """Refresh canonical identity and expose a connection-local policy-filtered queue.
-
-    No exclusion state is persisted. Removing a name restores eligibility at the
-    next queue selection. All aliases are checked, not only the representative.
-    """
+def prepare_work_queue(
+    conn: Connection,
+    search: dict | None = None,
+) -> Subquery:
+    """Return the policy-filtered queue for the caller's transaction."""
     from aptivi.vacancies.canonical import refresh_canonical_jobs
-
+    from aptivi.vacancies.storage.schema import (
+        canonical_vacancies,
+        job_aliases,
+        job_state,
+        jobs,
+    )
     refresh_canonical_jobs(conn)
     exclusions = EmployerExclusions(search)
-    conn.create_function(
-        "employer_is_excluded",
-        1, exclusions.matches,
-        deterministic=True,
-    )
-    conn.execute("DROP VIEW IF EXISTS temp.eligible_jobs_work_queue")
-    where = """
-        WHERE NOT EXISTS (
-            SELECT 1 FROM main.job_aliases AS a
-            JOIN main.jobs AS j ON j.url = a.url
-            WHERE a.canonical_id = q.canonical_id
-              AND employer_is_excluded(j.employer)
+    stmt = (
+        select(
+            job_state,
+            canonical_vacancies.c.canonical_id,
         )
-    """ if exclusions.names else ""
-    conn.execute(f"""CREATE TEMP VIEW eligible_jobs_work_queue AS
-        SELECT q.* FROM main.jobs_work_queue AS q {where}""")
+        .join(
+            canonical_vacancies,
+            canonical_vacancies.c.representative_job_id
+            == job_state.c.job_id,
+        )
+        .where(
+            canonical_vacancies.c.is_active == 1
+        )
+    )
+
+    if exclusions.names:
+        # Normalize each distinct observed name once. The resulting query has
+        # no connection-local SQL function or temporary view dependencies.
+        excluded = [
+            name for name in conn.scalars(
+                select(jobs.c.employer)
+                .where(jobs.c.employer.is_not(None))
+                .distinct(),
+            )
+            if exclusions.matches(name)
+        ]
+
+        if excluded:
+            excluded_alias = (
+                select(1)
+                .select_from(job_aliases)
+                .join(
+                    jobs,
+                    jobs.c.job_id == job_aliases.c.job_id,
+                )
+                .where(
+                    job_aliases.c.canonical_id
+                    == canonical_vacancies.c.canonical_id,
+                    jobs.c.employer.in_(excluded),
+                )
+                .correlate(canonical_vacancies)
+                .exists()
+            )
+            stmt = stmt.where(~excluded_alias)
+
+    return stmt.subquery("eligible_jobs_work_queue")

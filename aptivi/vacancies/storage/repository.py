@@ -1,160 +1,206 @@
-import sqlite3
 from datetime import datetime, timezone
+
+from sqlalchemy import Connection, and_, func, select, true
+from sqlalchemy.dialects.sqlite import insert
 
 from aptivi.vacancies.exclusions import (
     EmployerExclusions,
     employer_name,
+    prepare_work_queue,
     remember_employer,
 )
-from aptivi.vacancies.storage.connection import get_connection
+from aptivi.vacancies.storage.schema import (
+    applications,
+    canonical_vacancies,
+    enrichment,
+    job_state,
+    scores,
+)
+from aptivi.vacancies.storage.schema import (
+    jobs as jobs_table,
+)
 
 
 def get_stats(
-    conn: sqlite3.Connection | None = None,
+    conn: Connection,
     *,
     min_score: int = 7,
 ) -> dict:
-    """Return job counts by pipeline stage.
-
-    Provides a snapshot of how many jobs are at each stage, useful for
-    dashboard display and pipeline progress tracking.
-
-    Args:
-        conn: Database connection. Uses get_connection() if None.
-        min_score: Minimum fit score for ready-to-apply counts.
-
-    Returns:
-        Dictionary with keys:
-            total, by_site, pending_detail, with_description,
-            scored, unscored, applied, score_distribution, application_counts,
-            ready_to_apply
-    """
-
-    if conn is None:
-        conn = get_connection()
-
-    from aptivi.vacancies.exclusions import prepare_work_queue
-    prepare_work_queue(conn)
-    stats: dict = {}
-
-    # Source rows are retained for historical reporting.
-    stats["total"] = conn.execute("SELECT COUNT(*) FROM jobs").fetchone()[0]
-    stats["canonical_total"] = conn.execute(
-        "SELECT COUNT(*) FROM canonical_vacancies",
-    ).fetchone()[0]
-    stats["duplicate_records"] = conn.execute(
-        "SELECT COALESCE(SUM(alias_count - 1),0) FROM canonical_vacancies",
-    ).fetchone()[0]
-    stats["active_vacancies"] = conn.execute(
-        "SELECT COUNT(*) FROM canonical_vacancies WHERE is_active=1",
-    ).fetchone()[0]
-    stats["excluded_by_employer"] = stats["active_vacancies"] - conn.execute(
-        "SELECT COUNT(*) FROM eligible_jobs_work_queue"
-    ).fetchone()[0]
-
-    # By site breakdown
-    rows = conn.execute(
-        "SELECT site, COUNT(*) as cnt FROM jobs GROUP BY site ORDER BY cnt DESC"
-    ).fetchall()
-    stats["by_site"] = [(row[0], row[1]) for row in rows]
-
-    # Enrichment stage
-    stats["pending_detail"] = conn.execute(
-        "SELECT COUNT(*) FROM eligible_jobs_work_queue WHERE detail_scraped_at IS NULL"
-    ).fetchone()[0]
-
-    stats["with_description"] = conn.execute(
-        "SELECT COUNT(*) FROM jobs WHERE full_description IS NOT NULL"
-    ).fetchone()[0]
-
-    stats["detail_errors"] = conn.execute(
-        "SELECT COUNT(*) FROM jobs WHERE detail_error IS NOT NULL"
-    ).fetchone()[0]
-
-    # Scoring stage
-    stats["scored"] = conn.execute(
-        "SELECT COUNT(*) FROM jobs WHERE fit_score IS NOT NULL"
-    ).fetchone()[0]
-
-    stats["unscored"] = conn.execute(
-        "SELECT COUNT(*) FROM eligible_jobs_work_queue "
-        "WHERE full_description IS NOT NULL AND fit_score IS NULL"
-    ).fetchone()[0]
-
-    # Score distributions
-    dist_rows = conn.execute("""
-        SELECT
-            fit_score,
-            COUNT(*) AS total,
-            COUNT(applied_at) AS applied
-        FROM jobs
-        WHERE fit_score IS NOT NULL
-        GROUP BY fit_score
-        ORDER BY fit_score DESC
-    """).fetchall()
-
+    """Return source counts and canonical queue statistics."""
+    queue = prepare_work_queue(conn)
+    stats = {}
+    stats["total"] = conn.scalar(
+        select(
+            func.count()
+        )
+        .select_from(jobs_table),
+    )
+    stats["canonical_total"] = conn.scalar(
+        select(
+            func.count()
+        )
+        .select_from(canonical_vacancies),
+    )
+    stats["duplicate_records"] = conn.scalar(
+        select(
+            func.coalesce(
+                func.sum(canonical_vacancies.c.alias_count - 1),
+                0,
+            )
+        ),
+    )
+    stats["active_vacancies"] = conn.scalar(
+        select(
+            func.count()
+        )
+        .select_from(canonical_vacancies)
+        .where(canonical_vacancies.c.is_active == 1),
+    )
+    stats["excluded_by_employer"] = (
+        stats["active_vacancies"]
+        - conn.scalar(
+            select(
+                func.count()
+            )
+            .select_from(queue)
+        )
+    )
+    count = func.count()
+    stats["by_site"] = [
+        (site, total)
+        for site, total in conn.execute(
+            select(
+                jobs_table.c.site,
+                count,
+            )
+            .group_by(jobs_table.c.site)
+            .order_by(
+                count.desc()
+            ),
+        )
+    ]
+    stats["pending_detail"] = conn.scalar(
+        select(func.count())
+        .select_from(queue)
+        .where(
+            queue.c.detail_scraped_at.is_(None)
+        ),
+    )
+    stats["with_description"] = conn.scalar(
+        select(
+            func.count()
+        )
+        .select_from(enrichment)
+        .where(
+            enrichment.c.full_description.is_not(None)
+        ),
+    )
+    stats["detail_errors"] = conn.scalar(
+        select(func.count())
+        .select_from(enrichment)
+        .where(
+            enrichment.c.detail_error.is_not(None)
+        ),
+    )
+    stats["scored"] = conn.scalar(
+        select(
+            func.count()
+        )
+        .select_from(scores)
+        .where(
+            scores.c.fit_score.is_not(None)
+        ),
+    )
+    stats["unscored"] = conn.scalar(
+        select(
+            func.count()
+        )
+        .select_from(queue)
+        .where(
+            queue.c.full_description.is_not(None),
+            queue.c.fit_score.is_(None),
+        ),
+    )
+    dist_rows = conn.execute(
+        select(
+            scores.c.fit_score,
+            func.count(),
+            func.count(applications.c.applied_at),
+        )
+        .select_from(scores)
+        .outerjoin(
+            applications,
+            applications.c.job_id == scores.c.job_id,
+        )
+        .where(
+            scores.c.fit_score.is_not(None)
+        )
+        .group_by(scores.c.fit_score)
+        .order_by(
+            scores.c.fit_score.desc()
+        ),
+    ).all()
     stats["score_distribution"] = [
-        (score, total) for score, total, _ in dist_rows
+        (score, total)
+        for score, total, _ in dist_rows
     ]
-
     stats["applied_score_distribution"] = [
-        (score, applied) for score, _, applied in dist_rows
+        (score, applied)
+        for score, _, applied in dist_rows
     ]
-
-    # Application stage
-    stats["applied"] = conn.execute(
-        "SELECT COUNT(*) FROM jobs WHERE applied_at IS NOT NULL"
-    ).fetchone()[0]
-
-    application_counts = dict(conn.execute("""
-        SELECT apply_status, COUNT(*)
-        FROM jobs
-        WHERE apply_status IS NOT NULL
-        GROUP BY apply_status
-        ORDER BY apply_status
-    """).fetchall())
+    stats["applied"] = conn.scalar(
+        select(func.count())
+        .select_from(applications)
+        .where(
+            applications.c.applied_at.is_not(None)
+        ),
+    )
+    application_counts = dict(
+        conn.execute(
+            select(
+                applications.c.apply_status,
+                func.count(),
+            )
+            .where(
+                applications.c.apply_status.is_not(None)
+            )
+            .group_by(applications.c.apply_status)
+            .order_by(applications.c.apply_status),
+        ).all()
+    )
     stats["application_counts"] = application_counts
 
-    # Retain existing keys for callers of get_stats().
     for status in (
-        "failed", "excluded", "needs_review",
-        "human_required", "manual",
+        "failed",
+        "excluded",
+        "needs_review",
+        "human_required",
+        "manual",
     ):
         stats[status] = application_counts.get(status, 0)
-
-    stats["ready_to_apply"] = conn.execute("""
-        SELECT COUNT(*)
-        FROM eligible_jobs_work_queue
-        WHERE apply_status IS NULL
-          AND applied_at IS NULL
-          AND fit_score >= ?
-    """, (min_score,)).fetchone()[0]
+    stats["ready_to_apply"] = conn.scalar(
+        select(func.count())
+        .select_from(queue)
+        .where(
+            queue.c.apply_status.is_(None),
+            queue.c.applied_at.is_(None),
+            queue.c.fit_score >= min_score,
+        ),
+    )
 
     return stats
 
 
 def store_jobs(
-    conn: sqlite3.Connection,
+    conn: Connection,
     jobs: list[dict],
     site: str,
     strategy: str,
     search_cfg: dict | None = None,
 ) -> tuple[int, int]:
-    """Store discovered jobs, skipping duplicates by URL.
-
-    Args:
-        conn: Database connection.
-        jobs: List of job dicts with keys: url, title, salary, description, location.
-        site: Source site name (e.g. "RemoteOK", "Dice").
-        strategy: Extraction strategy used (e.g. "json_ld", "api_response", "css_selectors").
-
-    Returns:
-        Tuple of (new_count, duplicate_count).
-    """
+    """Store source records; the caller owns the transaction."""
     now = datetime.now(timezone.utc).isoformat()
-    new = 0
-    existing = 0
-
+    new = existing = 0
     exclusions = EmployerExclusions(search_cfg)
 
     for job in jobs:
@@ -169,98 +215,80 @@ def store_jobs(
 
         if exclusions.matches(employer):
             continue
-
-        try:
-            conn.execute(
-                "INSERT INTO jobs (url, title, salary, description, location, site, strategy, discovered_at, employer) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                (
-                    url,
-                    job.get("title"),
-                    job.get("salary"),
-                    job.get("description"),
-                    job.get("location"),
-                    site, strategy, now,
-                    employer,
-                ),
+        result = conn.execute(
+            insert(jobs_table)
+            .values(
+                url=url,
+                title=job.get("title"),
+                salary=job.get("salary"),
+                description=job.get("description"),
+                location=job.get("location"),
+                site=site,
+                strategy=strategy,
+                discovered_at=now,
+                employer=employer,
             )
-            new += 1
-
-        except sqlite3.IntegrityError:
-            existing += 1
-
-    conn.commit()
+            .on_conflict_do_nothing(
+                index_elements=[jobs_table.c.url],
+            ),
+        )
+        new += result.rowcount
+        existing += 1 - result.rowcount
 
     return new, existing
 
 
-def get_jobs_by_stage(conn: sqlite3.Connection | None = None,
-                      stage: str = "discovered",
-                      min_score: int | None = None,
-                      limit: int = 100) -> list[dict]:
-    """Fetch jobs filtered by pipeline stage.
-
-    Args:
-        conn: Database connection. Uses get_connection() if None.
-        stage: One of "discovered", "enriched", "scored", "pending_apply", "applied".
-        min_score: Minimum fit_score filter (only relevant for scored+ stages).
-        limit: Maximum number of rows to return.
-
-    Returns:
-        List of job dicts.
-    """
-
-    if conn is None:
-        conn = get_connection()
-
-    conditions = {
-        "discovered": "1=1",
-        "pending_detail": "detail_scraped_at IS NULL",
-        "enriched": "full_description IS NOT NULL",
-        "pending_score": "full_description IS NOT NULL AND fit_score IS NULL",
-        "scored": "fit_score IS NOT NULL",
-        "pending_apply": (
-            "fit_score >= ? AND applied_at IS NULL "
-            "AND apply_status IS NULL"
-        ),
-        "applied": "applied_at IS NOT NULL",
-    }
-
-    where = conditions.get(stage, "1=1")
-    table = "jobs"
-
-    if stage.startswith("pending_"):
-        from aptivi.vacancies.exclusions import prepare_work_queue
+def get_jobs_by_stage(
+    conn: Connection,
+    stage: str = "discovered",
+    min_score: int | None = None,
+    limit: int = 100,
+) -> list[dict]:
+    """Fetch source records or eligible canonical representatives by stage."""
+    table = (
         prepare_work_queue(conn)
-        table = "eligible_jobs_work_queue"
-    params: list = []
-
-    if "?" in where and min_score is not None:
-        params.append(min_score)
-
-    elif "?" in where:
-        params.append(7)  # default min_score
+        if stage.startswith("pending_")
+        else job_state
+    )
+    c = table.c
+    threshold = 7 if min_score is None else min_score
+    conditions = {
+        "discovered": true(),
+        "pending_detail": c.detail_scraped_at.is_(None),
+        "enriched": c.full_description.is_not(None),
+        "pending_score": and_(
+            c.full_description.is_not(None),
+            c.fit_score.is_(None),
+        ),
+        "scored": c.fit_score.is_not(None),
+        "pending_apply": and_(
+            c.fit_score >= threshold,
+            c.applied_at.is_(None),
+            c.apply_status.is_(None),
+        ),
+        "applied": c.applied_at.is_not(None),
+    }
+    stmt = (
+        select(table)
+        .where(
+            conditions.get(stage, true())
+        )
+        .order_by(
+            c.fit_score.desc().nulls_last(),
+            c.discovered_at.desc(),
+        )
+    )
 
     if (
         min_score is not None
-        and "fit_score" not in where
-        and stage in ("scored", "applied")
+        and stage in {"scored", "applied"}
     ):
-        where += " AND fit_score >= ?"
-        params.append(min_score)
-
-    query = f"SELECT * FROM {table} WHERE {where} ORDER BY fit_score DESC NULLS LAST, discovered_at DESC"
+        stmt = stmt.where(c.fit_score >= min_score)
 
     if limit > 0:
-        query += " LIMIT ?"
-        params.append(limit)
+        stmt = stmt.limit(limit)
 
-    rows = conn.execute(query, params).fetchall()
-
-    # Convert sqlite3.Row objects to dicts
-    if rows:
-        columns = rows[0].keys()
-
-        return [dict(zip(columns, row)) for row in rows]
-
-    return []
+    return [
+        dict(row)
+        for row in conn.execute(stmt).mappings()
+    ]

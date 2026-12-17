@@ -1,82 +1,81 @@
-import sqlite3
-
 import pytest
+
 from aptivi.runtime.config import loaders as config_loaders
-from aptivi.vacancies import canonical
 from aptivi.vacancies import storage as database
+from aptivi.vacancies.storage.schema import (
+    applications,
+    enrichment,
+    jobs,
+    scores,
+)
+
+DIRECT = "https://boards.greenhouse.io/acme/jobs/123"
+ALIAS = "https://job-boards.greenhouse.io/acme/jobs/123"
 
 
 @pytest.fixture
-def status_db(monkeypatch):
+def status_db(tmp_path, monkeypatch):
     monkeypatch.setattr(
         config_loaders,
         "load_search_config",
         lambda: {"exclude_employers": ["Excluded Employer"]},
     )
-    # Isolate reporting from canonical identity construction. The view mirrors
-    # the production queue: one representative per active canonical vacancy.
-    monkeypatch.setattr(
-        canonical,
-        "refresh_canonical_jobs",
-        lambda conn: None,
-    )
-    conn = sqlite3.connect(":memory:")
-    conn.executescript("""
-        CREATE TABLE jobs (
-            url TEXT PRIMARY KEY, site TEXT, employer TEXT, detail_scraped_at TEXT,
-            full_description TEXT, detail_error TEXT, fit_score INTEGER,
-            applied_at TEXT, tailored_resume_path TEXT, tailor_attempts INTEGER,
-            cover_letter_path TEXT, cover_attempts INTEGER,
-            apply_status TEXT, apply_attempts INTEGER
-        );
-        CREATE TABLE canonical_vacancies (
-            canonical_id TEXT PRIMARY KEY, representative_url TEXT, is_active INTEGER, alias_count INTEGER
-        );
-        CREATE TABLE job_aliases (
-            url TEXT PRIMARY KEY, canonical_id TEXT NOT NULL
-        );
-        CREATE VIEW jobs_work_queue AS
-            SELECT j.*, c.canonical_id FROM jobs j JOIN canonical_vacancies c
-            ON j.url = c.representative_url WHERE c.is_active = 1;
-    """)
+    db = database.open_pipeline_database(tmp_path / "pipeline.db")
     rows = [
-        ("ready7", 7, None, None, None, 0),
-        ("ready9", 9, None, None, "resume.pdf", 0),
-        ("low_score", 6, None, None, None, 0),
-        ("unscored", None, None, None, None, 0),
-        ("failed", 9, "failed", None, None, 1),
-        ("dry_run", 9, "dry_run", None, None, 0),
-        ("manual", 9, "manual", None, None, 0),
-        ("human", 9, "human_required", None, None, 0),
-        ("new_status", 9, "custom_status", None, None, 0),
-        ("applied", 9, "applied", "2026-12-01", None, 0),
-        ("legacy_applied", 9, None, "2026-12-01", None, 0),
-        ("inactive", 9, None, None, None, 0),
-        ("alias", 9, None, None, None, 0),
-        ("reset", 8, None, None, None, 99),
+        ("ready7", 7, None, None, 0),
+        (DIRECT, 9, None, None, 0),
+        ("low_score", 6, None, None, 0),
+        ("unscored", None, None, None, 0),
+        ("failed", 9, "failed", None, 1),
+        ("dry_run", 9, "dry_run", None, 0),
+        ("manual", 9, "manual", None, 0),
+        ("human", 9, "human_required", None, 0),
+        ("new_status", 9, "custom_status", None, 0),
+        ("applied", 9, "applied", "2026-12-01", 0),
+        ("legacy_applied", 9, None, "2026-12-01", 0),
+        ("inactive", 9, None, None, 0),
+        (ALIAS, 9, None, None, 0),
+        ("reset", 8, None, None, 99),
     ]
-    conn.executemany("""
-        INSERT INTO jobs (url, fit_score, apply_status, applied_at,
-                          tailored_resume_path, apply_attempts, full_description)
-        VALUES (?, ?, ?, ?, ?, ?, 'description')
-    """, rows)
-    conn.executemany(
-        "INSERT INTO canonical_vacancies VALUES (?, ?, ?, ?)",
-        [(
-            row[0],
-            row[0],
-            int(row[0] != "inactive"),
-            2 if row[0] == "ready9" else 1,
-        )
-         for row in rows if row[0] != "alias"],
-    )
-    conn.executemany(
-        "INSERT INTO job_aliases VALUES (?, ?)",
-        [(row[0], "ready9" if row[0] == "alias" else row[0])
-         for row in rows],
-    )
-    yield conn
-    conn.close()
+
+    try:
+        with db.engine.begin() as conn:
+            for url, score, status, applied, attempts in rows:
+                job_id = conn.execute(
+                    jobs.insert().values(
+                        url=url,
+                        is_active=int(url != "inactive"),
+                    ),
+                ).inserted_primary_key[0]
+                conn.execute(
+                    enrichment.insert().values(
+                        job_id=job_id,
+                        full_description="description",
+                    ),
+                )
+
+                if score is not None:
+                    conn.execute(
+                        scores.insert().values(
+                            job_id=job_id,
+                            fit_score=score,
+                        ),
+                    )
+
+                if status or applied or attempts:
+                    conn.execute(
+                        applications.insert().values(
+                            job_id=job_id,
+                            apply_status=status,
+                            applied_at=applied,
+                            apply_attempts=attempts,
+                        ),
+                    )
+
+            yield conn
+
+    finally:
+        db.dispose()
 
 
 def test_dynamic_application_counts(status_db):
@@ -91,12 +90,38 @@ def test_dynamic_application_counts(status_db):
     }
     assert stats["human_required"] == 1
     assert stats["manual"] == 1
-    assert stats["applied"] == 2  # Preserve the legacy timestamp-based statistic.
+    assert stats["applied"] == 2
+    assert stats["total"] == 14
+    assert stats["canonical_total"] == 13
+    assert stats["duplicate_records"] == 1
+    assert stats["active_vacancies"] == 12
+    assert stats["with_description"] == 14
+    assert stats["scored"] == 13
+    assert stats["unscored"] == 1
+    assert stats["pending_detail"] == 12
+    assert stats["score_distribution"] == [
+        (9, 10),
+        (8, 1),
+        (7, 1),
+        (6, 1),
+    ]
+    assert stats["applied_score_distribution"] == [
+        (9, 2),
+        (8, 0),
+        (7, 0),
+        (6, 0),
+    ]
 
 
 @pytest.mark.parametrize(
     "threshold,expected",
-    [(6, 4), (7, 3), (8, 2), (9, 1), (10, 0)],
+    [
+        (6, 4),
+        (7, 3),
+        (8, 2),
+        (9, 1),
+        (10, 0),
+    ],
 )
 def test_ready_to_apply_threshold(status_db, threshold, expected):
     assert (
@@ -112,17 +137,19 @@ def test_default_threshold(status_db):
     )
 
 
-def test_legacy_artifacts_do_not_affect_readiness(status_db):
+def test_attempt_counter_does_not_define_readiness(status_db):
     before = database.get_stats(status_db)
     status_db.execute(
-        "UPDATE jobs SET tailored_resume_path = 'obsolete.pdf'",
+        applications.update().values(apply_attempts=100),
     )
     assert database.get_stats(status_db) == before
 
 
 def test_reset_reflected_immediately(status_db):
     status_db.execute(
-        "UPDATE jobs SET apply_status = NULL WHERE apply_status = 'human_required'",
+        applications.update()
+        .where(applications.c.apply_status == "human_required")
+        .values(apply_status=None),
     )
     stats = database.get_stats(status_db)
     assert "human_required" not in stats["application_counts"]
@@ -132,11 +159,11 @@ def test_reset_reflected_immediately(status_db):
 
 def test_employer_exclusion_through_alias(status_db):
     status_db.execute(
-        "UPDATE jobs SET employer = ? WHERE url = ?",
-        ("Excluded Employer", "alias"),
+        jobs.update()
+        .where(jobs.c.url == ALIAS)
+        .values(employer="Excluded Employer"),
     )
     stats = database.get_stats(status_db)
-
     assert stats["excluded_by_employer"] == 1
     assert stats["ready_to_apply"] == 2
     assert stats["total"] == 14
