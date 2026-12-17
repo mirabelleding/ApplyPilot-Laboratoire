@@ -9,7 +9,7 @@ APP_DIR = Path(
 DB_DIR = APP_DIR / "db"
 SETTINGS_DIR = APP_DIR / "settings"
 
-JOBS_DB_PATH = DB_DIR / "jobs.db"
+PIPELINE_DB_PATH = DB_DIR / "pipeline.db"
 MEMORY_DB_PATH = DB_DIR / "memory.db"
 TELEMETRY_DB_PATH = DB_DIR / "telemetry.db"
 

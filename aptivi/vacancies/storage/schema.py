@@ -1,181 +1,243 @@
-import sqlite3
-from pathlib import Path
+from sqlalchemy import (
+    CheckConstraint,
+    Column,
+    Connection,
+    Float,
+    ForeignKey,
+    Integer,
+    MetaData,
+    Table,
+    Text,
+    func,
+    select,
+)
+from sqlalchemy.dialects.sqlite import insert
 
-from aptivi.runtime.config.paths import JOBS_DB_PATH
-from aptivi.vacancies.storage.connection import get_connection
+metadata = MetaData()
 
+jobs = Table(
+    "jobs",
+    metadata,
+    Column("job_id", Integer, primary_key=True),
+    Column("url", Text, nullable=False, unique=True),
+    Column("title", Text),
+    Column("salary", Text),
+    Column("description", Text),
+    Column("location", Text),
+    Column("site", Text),
+    Column("employer", Text),
+    Column("strategy", Text),
+    Column("discovered_at", Text),
+    Column("ats_provider", Text),
+    Column("ats_board", Text),
+    Column("ats_job_key", Text),
+    Column("posted_at", Text),
+    Column("source_updated_at", Text),
+    Column("last_seen_at", Text),
+    Column("last_checked_at", Text),
+    Column("closed_at", Text),
+    Column("source_content_hash", Text),
+    Column("is_active", Integer, nullable=False, server_default="1"),
+    Column(
+        "ats_missing_count",
+        Integer,
+        nullable=False,
+        server_default="0",
+    ),
+    CheckConstraint("is_active IN (0, 1)"),
+    CheckConstraint("ats_missing_count >= 0"),
+    sqlite_autoincrement=True,
+)
 
-def init_db(db_path: Path | str | None = None) -> sqlite3.Connection:
-    """Create the full jobs table with all columns from every pipeline stage.
+enrichment = Table(
+    "enrichment",
+    metadata,
+    Column(
+        "job_id",
+        Integer,
+        ForeignKey("jobs.job_id", ondelete="CASCADE"),
+        primary_key=True,
+    ),
+    Column("full_description", Text),
+    Column("application_url", Text),
+    Column("detail_scraped_at", Text),
+    Column("detail_error", Text),
+)
 
-    This is idempotent -- safe to call on every startup. Uses CREATE TABLE IF NOT EXISTS
-    so it won't destroy existing data.
+scores = Table(
+    "scores",
+    metadata,
+    Column(
+        "job_id",
+        Integer,
+        ForeignKey("jobs.job_id", ondelete="CASCADE"),
+        primary_key=True,
+    ),
+    Column("fit_score", Integer),
+    Column("suitability_score", Integer),
+    Column("desirability_score", Integer),
+    Column("score_reasoning", Text),
+    Column("scored_at", Text),
+)
 
-    Schema columns by stage:
-      - Discovery:  url, title, salary, description, location, site, strategy, discovered_at
-      - Enrichment: full_description, application_url, detail_scraped_at, detail_error
-      - Scoring:    fit_score, score_reasoning, scored_at
-      - Apply:      applied_at, apply_status, apply_error, apply_attempts,
-                   agent_id, last_attempted_at, apply_duration_ms, apply_task_id,
-                   verification_confidence
+applications = Table(
+    "applications",
+    metadata,
+    Column(
+        "job_id",
+        Integer,
+        ForeignKey("jobs.job_id", ondelete="CASCADE"),
+        primary_key=True,
+    ),
+    Column("applied_at", Text),
+    Column("apply_status", Text),
+    Column("apply_error", Text),
+    Column(
+        "apply_attempts",
+        Integer,
+        nullable=False,
+        server_default="0",
+    ),
+    Column("agent_id", Text),
+    Column("last_attempted_at", Text),
+    Column("apply_duration_ms", Integer),
+    Column("apply_task_id", Text),
+    Column("verification_confidence", Text),
+    CheckConstraint("apply_attempts >= 0"),
+)
 
-    Args:
-        db_path: Override the default DB_PATH.
+canonical_vacancies = Table(
+    "canonical_vacancies",
+    metadata,
+    Column("canonical_id", Text, primary_key=True),
+    Column(
+        "representative_job_id",
+        Integer,
+        ForeignKey("jobs.job_id", ondelete="CASCADE"),
+        nullable=False,
+        unique=True,
+    ),
+    Column("is_active", Integer, nullable=False),
+    Column("alias_count", Integer, nullable=False),
+    CheckConstraint("is_active IN (0, 1)"),
+    CheckConstraint("alias_count > 0"),
+)
 
-    Returns:
-        sqlite3.Connection with the schema initialized.
-    """
-    path = db_path or JOBS_DB_PATH
+job_aliases = Table(
+    "job_aliases",
+    metadata,
+    Column(
+        "job_id",
+        Integer,
+        ForeignKey("jobs.job_id", ondelete="CASCADE"),
+        primary_key=True,
+    ),
+    Column(
+        "canonical_id",
+        Text,
+        ForeignKey(
+            "canonical_vacancies.canonical_id",
+            ondelete="CASCADE",
+        ),
+        nullable=False,
+        index=True,
+    ),
+)
 
-    # Ensure parent directory exists
-    Path(path).parent.mkdir(parents=True, exist_ok=True)
+canonical_sync = Table(
+    "canonical_sync",
+    metadata,
+    Column("id", Integer, primary_key=True),
+    Column("dirty", Integer, nullable=False),
+    CheckConstraint("id = 1"),
+    CheckConstraint("dirty IN (0, 1)"),
+)
 
-    conn = get_connection(path)
-    conn.execute("""
-        CREATE TABLE IF NOT EXISTS jobs (
-            -- Discovery stage (smart_extract / job_search)
-            url                   TEXT PRIMARY KEY,
-            title                 TEXT,
-            salary                TEXT,
-            description           TEXT,
-            location              TEXT,
-            site                  TEXT,
-            employer              TEXT,
-            strategy              TEXT,
-            discovered_at         TEXT,
+ats_board_health = Table(
+    "ats_board_health",
+    metadata,
+    Column("provider", Text, primary_key=True),
+    Column("board", Text, primary_key=True),
+    Column("company", Text),
+    Column("last_checked_at", Text, nullable=False),
+    Column("last_success_at", Text),
+    Column("status", Text, nullable=False),
+    Column(
+        "consecutive_failures",
+        Integer,
+        nullable=False,
+        server_default="0",
+    ),
+    Column("postings", Integer),
+    Column("error", Text),
+)
 
-            -- Enrichment stage (detail_scraper)
-            full_description      TEXT,
-            application_url       TEXT,
-            detail_scraped_at     TEXT,
-            detail_error          TEXT,
+workday_detail_cache = Table(
+    "workday_detail_cache",
+    metadata,
+    Column("identity", Text, primary_key=True),
+    Column("signature", Text, nullable=False),
+    Column("fetched_at", Float, nullable=False),
+    Column("detail", Text, nullable=False),
+)
 
-            -- Scoring stage (job_scorer)
-            fit_score             INTEGER,
-            suitability_score     INTEGER,
-            desirability_score    INTEGER,
-            score_reasoning       TEXT,
-            scored_at             TEXT,
-
-            -- Application stage
-            applied_at            TEXT,
-            apply_status          TEXT,
-            apply_error           TEXT,
-            apply_attempts        INTEGER DEFAULT 0,
-            agent_id              TEXT,
-            last_attempted_at     TEXT,
-            apply_duration_ms     INTEGER,
-            apply_task_id         TEXT,
-            verification_confidence TEXT
-        )
-    """)
-    conn.commit()
-
-    # Run migrations for any columns added after initial schema
-    ensure_columns(conn)
-    from aptivi.vacancies.discovery.ats.lifecycle import init_board_health
-    init_board_health(conn)
-    from aptivi.vacancies.canonical import (
-        init_canonical_schema,
-        refresh_canonical_jobs,
+# A composable read projection, not a second persisted copy of job state.
+job_state = (
+    select(
+        jobs,
+        *[c for c in enrichment.c if c.name != "job_id"],
+        *[c for c in scores.c if c.name != "job_id"],
+        *[
+            c for c in applications.c
+            if c.name not in {"job_id", "apply_attempts"}
+        ],
+        func.coalesce(applications.c.apply_attempts, 0)
+        .label("apply_attempts"),
     )
-    init_canonical_schema(conn)
-    conn.commit()
-    refresh_canonical_jobs(conn)
-
-    return conn
-
-
-_ALL_COLUMNS: dict[str, str] = {
-    # Discovery
-    "url": "TEXT PRIMARY KEY",
-    "title": "TEXT",
-    "salary": "TEXT",
-    "description": "TEXT",
-    "location": "TEXT",
-    "site": "TEXT",
-    "employer": "TEXT",
-    "strategy": "TEXT",
-    "discovered_at": "TEXT",
-    "ats_provider": "TEXT",
-    "ats_board": "TEXT",
-    "ats_job_key": "TEXT",
-    "posted_at": "TEXT",
-    "source_updated_at": "TEXT",
-    "last_seen_at": "TEXT",
-    "last_checked_at": "TEXT",
-    "closed_at": "TEXT",
-    "source_content_hash": "TEXT",
-    "is_active": "INTEGER NOT NULL DEFAULT 1",
-    "ats_missing_count": "INTEGER NOT NULL DEFAULT 0",
-    # Enrichment
-    "full_description": "TEXT",
-    "application_url": "TEXT",
-    "detail_scraped_at": "TEXT",
-    "detail_error": "TEXT",
-    # Scoring
-    "fit_score": "INTEGER",
-    "suitability_score": "INTEGER",
-    "desirability_score": "INTEGER",
-    "score_reasoning": "TEXT",
-    "scored_at": "TEXT",
-    # Application
-    "applied_at": "TEXT",
-    "apply_status": "TEXT",
-    "apply_error": "TEXT",
-    "apply_attempts": "INTEGER DEFAULT 0",
-    "agent_id": "TEXT",
-    "last_attempted_at": "TEXT",
-    "apply_duration_ms": "INTEGER",
-    "apply_task_id": "TEXT",
-    "verification_confidence": "TEXT",
-}
+    .outerjoin(enrichment, jobs.c.job_id == enrichment.c.job_id)
+    .outerjoin(scores, jobs.c.job_id == scores.c.job_id)
+    .outerjoin(applications, jobs.c.job_id == applications.c.job_id)
+    .subquery("job_state")
+)
 
 
-def ensure_columns(
-    conn: sqlite3.Connection | None = None,
-) -> list[str]:
-    """Add any missing columns to the jobs table (forward migration).
+def initialize_schema(conn: Connection) -> None:
+    """Initialize a fresh pipeline schema within a caller-owned transaction."""
+    metadata.create_all(conn)
+    conn.execute(
+        insert(canonical_sync)
+        .values(
+            id=1,
+            dirty=1,
+        )
+        .on_conflict_do_nothing(
+            index_elements=[canonical_sync.c.id],
+        ),
+    )
 
-    Reads the current table schema via PRAGMA table_info and compares against
-    the full column registry. Any missing columns are added with ALTER TABLE.
-
-    This makes it safe to upgrade the database from any previous version --
-    columns are only added, never removed or renamed.
-
-    Args:
-        conn: Database connection. Uses get_connection() if None.
-
-    Returns:
-        List of column names that were added (empty if schema was already current).
-    """
-
-    if conn is None:
-        conn = get_connection()
-
-    existing = {
-        row[1]
-        for row in conn.execute("PRAGMA table_info(jobs)").fetchall()
-    }
-    added = []
-
-    for col, dtype in _ALL_COLUMNS.items():
-        if col not in existing:
-            # PRIMARY KEY columns can't be added via ALTER TABLE, but url
-            # is always created with the table itself so this is safe
-            if "PRIMARY KEY" in dtype:
-                continue
-            conn.execute(f"ALTER TABLE jobs ADD COLUMN {col} {dtype}")
-            added.append(col)
-
-    if "employer" in added:
-        # Corporate providers historically stored their employer in the site column.
-        # Aggregator site labels cannot establish employer identity.
-        conn.execute("""UPDATE jobs SET employer=site
-            WHERE employer IS NULL AND site IS NOT NULL
-              AND strategy IN ('workday_api', 'greenhouse_api', 'lever_api', 'ashby_api')""")
-
-    if added:
-        conn.commit()
-
-    return added
+    # Changes affecting identity or representative selection invalidate the
+    # derived canonical index, including insertion or removal of stage rows.
+    for table, columns in (
+        (
+            jobs,
+            "url, ats_provider, is_active, last_checked_at, "
+            "discovered_at",
+        ),
+        (enrichment, "application_url, full_description"),
+        (scores, "fit_score"),
+        (
+            applications,
+            "apply_status, applied_at, apply_attempts, apply_error",
+        ),
+    ):
+        for operation, clause in (
+            ("insert", "INSERT"),
+            ("delete", "DELETE"),
+            ("update", f"UPDATE OF {columns}"),
+        ):
+            conn.exec_driver_sql(
+                f"CREATE TRIGGER IF NOT EXISTS "
+                f"canonical_dirty_{table.name}_{operation} "
+                f"AFTER {clause} ON {table.name} "
+                "BEGIN UPDATE canonical_sync SET dirty=1 WHERE id=1; END"
+            )
