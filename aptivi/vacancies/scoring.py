@@ -1,14 +1,20 @@
 import logging
 import math
-import re
 import time
 from datetime import datetime, timezone
+
+from sqlalchemy import Connection, func, select
+from sqlalchemy.dialects.sqlite import insert
 
 from aptivi.automation.ai.llm.factory import get_client
 from aptivi.documents.resume import load_resume_text
 from aptivi.runtime.config.loaders import load_search_config
-from aptivi.vacancies.storage.connection import get_connection
+from aptivi.vacancies.canonical import is_current_work_item
+from aptivi.vacancies.exclusions import prepare_work_queue
+from aptivi.vacancies.storage._database import pipeline_connection
 from aptivi.vacancies.storage.repository import get_jobs_by_stage
+from aptivi.vacancies.storage.schema import jobs as jobs_table
+from aptivi.vacancies.storage.schema import scores
 
 log = logging.getLogger(__name__)
 
@@ -212,7 +218,7 @@ def score_job(
 
 
 def pending_score_jobs(
-    conn,
+    conn: Connection,
     attempted: set[str] | None = None,
 ) -> list:
     """Return pending jobs not yet attempted in this pipeline execution."""
@@ -240,111 +246,122 @@ def run_scoring(
     """
     resume_text = load_resume_text()
     scoring = load_scoring_config()
-    conn = get_connection()
-
-    from aptivi.vacancies.canonical import is_current_work_item
-    from aptivi.vacancies.exclusions import prepare_work_queue
-    prepare_work_queue(conn)
-
-    if rescore:
-        jobs = conn.execute(
-            "SELECT * FROM eligible_jobs_work_queue WHERE full_description IS NOT NULL"
-        ).fetchall()
-
-        if attempted is not None:
+    with pipeline_connection() as conn, conn.begin():
+        if rescore:
+            queue = prepare_work_queue(conn)
             jobs = [
-                job
-                for job in jobs
-                if job["url"] not in attempted
+                dict(row) for row in conn.execute(
+                    select(queue)
+                    .where(
+                        queue.c.full_description.is_not(None)
+                    ),
+                ).mappings()
+                if (
+                    attempted is None
+                    or row["url"] not in attempted
+                )
             ]
 
-    else:
-        jobs = pending_score_jobs(conn, attempted)
+        else:
+            jobs = pending_score_jobs(conn, attempted)
 
-    if limit > 0:
-        jobs = jobs[:limit]
+        if limit > 0:
+            jobs = jobs[:limit]
 
-    if not jobs:
-        log.info("No unscored jobs with descriptions found.")
+        if not jobs:
+            log.info("No unscored jobs with descriptions found.")
 
-        return {
-            "scored": 0,
-            "errors": 0,
-            "elapsed": 0.0,
-            "distribution": [],
-        }
+            return {
+                "scored": 0,
+                "errors": 0,
+                "elapsed": 0.0,
+                "distribution": [],
+            }
 
-    log.info("Scoring %d jobs sequentially...", len(jobs))
-    t0 = time.time()
-    scored = errors = 0
+        log.info("Scoring %d jobs sequentially...", len(jobs))
+        t0 = time.time()
+        scored = errors = 0
 
-    for completed, row in enumerate(jobs, 1):
-        job = dict(row)
+        for completed, row in enumerate(jobs, 1):
+            job = row
 
-        if not is_current_work_item(conn, job["url"]):
-            continue
+            with conn.begin():
+                current = is_current_work_item(conn, job["url"])
 
-        if attempted is not None:
-            attempted.add(job["url"])
-        result = score_job(resume_text, job, scoring)
+            if not current:
+                continue
 
-        if result is None:
-            errors += 1
-            continue
+            if attempted is not None:
+                attempted.add(job["url"])
+            result = score_job(resume_text, job, scoring)
 
-        try:
-            conn.execute(
-                """
-                UPDATE jobs
-                SET fit_score = ?,
-                    suitability_score = ?,
-                    desirability_score = ?,
-                    score_reasoning = ?,
-                    scored_at = ?
-                WHERE url = ?
-                """,
-                (
-                    result["score"],
-                    result["suitability_score"],
-                    result["desirability_score"],
-                    f"{result['keywords']}\n{result['reasoning']}",
-                    datetime.now(timezone.utc).isoformat(),
-                    job["url"],
+            if result is None:
+                errors += 1
+                continue
+
+            values = {
+                "fit_score": result["score"],
+                "suitability_score": result["suitability_score"],
+                "desirability_score": result["desirability_score"],
+                "score_reasoning": (
+                    f"{result['keywords']}\n{result['reasoning']}"
                 ),
+                "scored_at": datetime.now(timezone.utc).isoformat(),
+            }
+            with conn.begin():
+                conn.exec_driver_sql("BEGIN IMMEDIATE")
+                job_id = conn.scalar(
+                    select(jobs_table.c.job_id)
+                    .where(jobs_table.c.job_id == job["job_id"]),
+                )
+
+                if job_id is None:
+                    continue
+                conn.execute(
+                    insert(scores)
+                    .values(job_id=job_id, **values)
+                    .on_conflict_do_update(
+                        index_elements=[scores.c.job_id],
+                        set_=values,
+                    ),
+                )
+
+            scored += 1
+            log.info(
+                "[%d/%d] score=%s | suitability=%s | desirability=%s | %s",
+                completed,
+                len(jobs),
+                result["score"],
+                result["suitability_score"],
+                result["desirability_score"],
+                job.get("title", "?")[:60],
             )
-            conn.commit()
 
-        except Exception:
-            conn.rollback()
-            raise
-
-        scored += 1
+        elapsed = time.time() - t0
         log.info(
-            "[%d/%d] score=%s | suitability=%s | desirability=%s | %s",
-            completed,
-            len(jobs),
-            result["score"],
-            result["suitability_score"],
-            result["desirability_score"],
-            job.get("title", "?")[:60],
+            "Done: %d scored, %d errors in %.1fs (%.1f jobs/sec)",
+            scored, errors, elapsed,
+            scored / elapsed if elapsed > 0 else 0,
         )
 
-    elapsed = time.time() - t0
-    log.info(
-        "Done: %d scored, %d errors in %.1fs (%.1f jobs/sec)",
-        scored, errors, elapsed,
-        scored / elapsed if elapsed > 0 else 0,
-    )
+        c = scores.c
+        dist = conn.execute(
+            select(
+                c.fit_score, func.count()
+            )
+            .where(
+                c.fit_score.is_not(None)
+            )
+            .group_by(c.fit_score)
+            .order_by(c.fit_score.desc()),
+        ).all()
 
-    dist = conn.execute("""
-        SELECT fit_score, COUNT(*) FROM jobs
-        WHERE fit_score IS NOT NULL
-        GROUP BY fit_score ORDER BY fit_score DESC
-    """).fetchall()
-
-    return {
-        "scored": scored,
-        "errors": errors,
-        "elapsed": elapsed,
-        "distribution": [(row[0], row[1]) for row in dist],
-    }
+        return {
+            "scored": scored,
+            "errors": errors,
+            "elapsed": elapsed,
+            "distribution": [
+                (row[0], row[1])
+                for row in dist
+            ],
+        }

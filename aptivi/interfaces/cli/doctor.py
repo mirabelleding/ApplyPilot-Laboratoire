@@ -134,7 +134,13 @@ def doctor(
         results.append(("Execution defaults", ok_mark, "Validated"))
 
     except ConfigError as exc:
-        results.append(("Execution defaults", fail_mark, str(exc)))
+        results.append(
+            (
+                "Execution defaults",
+                fail_mark,
+                str(exc)
+             )
+        )
 
     for provider in ("greenhouse", "lever", "ashby"):
         try:
@@ -159,11 +165,13 @@ def doctor(
         ))
 
     except ImportError:
-        results.append((
-            "python-jobspy", warn_mark,
-            'pip install --no-deps python-jobspy && pip install pydantic tls-client '
-            'requests markdownify regex',
-        ))
+        results.append(
+            (
+                "python-jobspy", warn_mark,
+                ('pip install --no-deps python-jobspy && pip install pydantic tls-client '
+                'requests markdownify regex'),
+            )
+        )
 
     # --- Tier 2 checks ---
     import os
@@ -171,45 +179,63 @@ def doctor(
     model = os.environ.get("LLM_MODEL", "")
 
     if provider == "gemini":
-        results.append((
-            "LLM provider", ok_mark,
-            f"Gemini ({model or 'gemini-2.0-flash'})",
-        ))
+        results.append(
+            (
+                "LLM provider", ok_mark,
+                f"Gemini ({model or 'gemini-2.0-flash'})",
+            )
+        )
 
     elif provider == "openai":
-        results.append((
-            "LLM provider", ok_mark,
-            f"OpenAI ({model or 'gpt-4o-mini'})",
-        ))
+        results.append(
+            (
+                "LLM provider", ok_mark,
+                f"OpenAI ({model or 'gpt-4o-mini'})",
+            )
+        )
 
     elif provider == "local":
-        results.append((
-            "LLM provider", ok_mark,
-            f"Local: {os.environ.get('LLM_URL')}",
-        ))
+        results.append(
+            (
+                "LLM provider", ok_mark,
+                f"Local: {os.environ.get('LLM_URL')}",
+            )
+        )
 
     elif provider == "codex":
         ok, detail = codex_login_status()
 
         if ok:
-            results.append((
-                "LLM provider", ok_mark,
-                f"Codex ({model or 'gpt-5.4-mini'})",
-            ))
-            results.append(("Codex login", ok_mark, detail))
+            results.append(
+                (
+                    "LLM provider", ok_mark,
+                    f"Codex ({model or 'gpt-5.4-mini'})",
+                )
+            )
+            results.append(
+                ("Codex login", ok_mark, detail)
+            )
 
         else:
-            results.append((
-                "LLM provider", fail_mark,
-                "Codex selected but not logged in",
-            ))
-            results.append(("Codex login", fail_mark, detail))
+            results.append(
+                (
+                    "LLM provider",
+                    fail_mark,
+                    "Codex selected but not logged in",
+                )
+            )
+            results.append(
+                ("Codex login", fail_mark, detail)
+            )
 
     else:
-        results.append((
-            "LLM provider", fail_mark,
-            "Set LLM_PROVIDER in ~/.aptivi/settings/.env (run 'aptivi init')",
-        ))
+        results.append(
+            (
+                "LLM provider",
+                fail_mark,
+                "Set LLM_PROVIDER in ~/.aptivi/settings/.env (run 'aptivi init')",
+            )
+        )
 
     # --- Tier 3 checks ---
     import os
@@ -222,28 +248,40 @@ def doctor(
             from aptivi.automation.integrations.gmail_mcp import mailbox_status
             info = mailbox_status()
             status = info.get("status", "gmail_unavailable")
-            results.append((
-                "Gmail mailbox",
-                ok_mark if status == "ok" else warn_mark,
-                status,
-            ))
+            results.append(
+                (
+                    "Gmail mailbox",
+                    ok_mark if status == "ok" else warn_mark,
+                    status,
+                )
+            )
 
         except ImportError:
-            results.append((
-                "Gmail dependencies", fail_mark,
-                "Install with pip install -e '.[gmail]'",
-            ))
+            results.append(
+                (
+                    "Gmail dependencies", fail_mark,
+                    "Install with pip install -e '.[gmail]'",
+                )
+            )
 
         except Exception:
             results.append(
-                ("Gmail mailbox", warn_mark, "gmail_unavailable"),
+                (
+                    "Gmail mailbox",
+                    warn_mark,
+                    "gmail_unavailable",
+                ),
             )
 
     else:
-        results.append(("Gmail integration", warn_mark, "Disabled"))
+        results.append(
+            ("Gmail integration", warn_mark, "Disabled")
+        )
 
     backend = get_agent_backend()
-    results.append(("Agent backend", ok_mark, backend))
+    results.append(
+        ("Agent backend", ok_mark, backend)
+    )
 
     if backend == "codex":
         from aptivi.runtime.infrastructure.capabilities import (
@@ -255,69 +293,95 @@ def doctor(
             ok, detail = codex_login_status()
 
             if ok:
-                results.append(("Codex CLI", ok_mark, codex_bin))
-                results.append(("Codex login", ok_mark, detail))
+                results.append(
+                    ("Codex CLI", ok_mark, codex_bin)
+                )
+                results.append(
+                    ("Codex login", ok_mark, detail)
+                )
 
             else:
-                results.append(("Codex CLI", ok_mark, codex_bin))
-                results.append(("Codex login", fail_mark, detail))
+                results.append(
+                    ("Codex CLI", ok_mark, codex_bin)
+                )
+                results.append(
+                    ("Codex login", fail_mark, detail)
+                )
 
         else:
-            results.append((
-                "Codex CLI", fail_mark,
-                "Install Codex from https://github.com/openai/codex",
-            ))
+            results.append(
+                (
+                    "Codex CLI", fail_mark,
+                    "Install Codex from https://github.com/openai/codex",
+                )
+            )
 
     else:
         claude_bin = shutil.which("claude")
 
         if claude_bin:
-            results.append(("Claude Code CLI", ok_mark, claude_bin))
+            results.append(
+                ("Claude Code CLI", ok_mark, claude_bin)
+            )
 
         else:
-            results.append((
-                "Claude Code CLI", fail_mark,
-                "Install from https://claude.ai/code (needed for auto-apply)",
-            ))
+            results.append(
+                (
+                    "Claude Code CLI", fail_mark,
+                    "Install from https://claude.ai/code (needed for auto-apply)",
+                )
+            )
 
     # Chrome
     try:
         chrome_path = get_chrome_path()
-        results.append(("Chrome/Chromium", ok_mark, chrome_path))
+        results.append(
+                ("Chrome/Chromium", ok_mark, chrome_path)
+            )
 
     except FileNotFoundError:
-        results.append((
-            "Chrome/Chromium", fail_mark,
-            "Install Chrome or set CHROME_PATH env var (needed for auto-apply)",
-        ))
+        results.append(
+            (
+                "Chrome/Chromium", fail_mark,
+                "Install Chrome or set CHROME_PATH env var (needed for auto-apply)",
+            )
+        )
 
     # Node.js / npx (for Playwright MCP)
     npx_bin = shutil.which("npx")
 
     if npx_bin:
-        results.append(("Node.js (npx)", ok_mark, npx_bin))
+        results.append(
+            ("Node.js (npx)", ok_mark, npx_bin)
+        )
 
     else:
-        results.append((
-            "Node.js (npx)", fail_mark,
-            "Install Node.js 18+ from nodejs.org (needed for auto-apply)",
-        ))
+        results.append(
+            (
+                "Node.js (npx)", fail_mark,
+                "Install Node.js 18+ from nodejs.org (needed for auto-apply)",
+            )
+        )
 
     # CapSolver (optional)
     capsolver = os.environ.get("CAPSOLVER_API_KEY")
 
     if capsolver:
-        results.append((
-            "CapSolver API key", ok_mark,
-            "CAPTCHA solving enabled",
-        ))
+        results.append(
+            (
+                "CapSolver API key", ok_mark,
+                "CAPTCHA solving enabled",
+            )
+        )
 
     else:
-        results.append((
-            "CapSolver API key",
-            "[dim]optional[/dim]",
-            "Set CAPSOLVER_API_KEY in .env for CAPTCHA solving",
-        ))
+        results.append(
+            (
+                "CapSolver API key",
+                "[dim]optional[/dim]",
+                "Set CAPSOLVER_API_KEY in .env for CAPTCHA solving",
+            )
+        )
 
     if check_boards:
         from importlib import import_module
@@ -333,14 +397,16 @@ def doctor(
                 ).fetch_board
 
                 for board in probe_boards(provider, fetch):
-                    results.append((
-                        f"{provider}/{board['board']}",
-                        warn_mark if board["error"] else ok_mark,
+                    results.append(
                         (
-                            board["error"]
-                            or f"{board['postings']} postings"
-                        ),
-                    ))
+                            f"{provider}/{board['board']}",
+                            warn_mark if board["error"] else ok_mark,
+                            (
+                                board["error"]
+                                or f"{board['postings']} postings"
+                            ),
+                        )
+                    )
 
             except Exception as exc:
                 results.append(

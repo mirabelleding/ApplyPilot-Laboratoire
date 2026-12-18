@@ -35,64 +35,56 @@ version control or shared/cloud-synchronized directories.
 | `logs/`, `reviews/` | Agent messages, diagnostic prompts, page screenshots and application details |
 | `learning/`, `db/` | Applicant knowledge, account observations, vacancy and execution history |
 
-## Diagnostic exports and logs
+## Diagnostic Exports and Logs
 
-`aptivi apply --gen --url URL` explicitly exports a diagnostic prompt. The portal
-password is omitted and known configured credential values are redacted from
-the export. The remaining prompt can still contain applicant information,
-application instructions, account hints and document paths. Review it before
-using the displayed manual command; authenticate through an authorized workflow
-if required. Do not share the file without reviewing and removing personal data.
+`aptivi apply --gen --url URL` exports a diagnostic prompt with
+portal passwords omitted and known configured credentials redacted.
+Applicant information, application instructions and document paths
+may remain.
 
-Application worker logs redact exact known reusable secrets, including common
-JSON-escaped representations. These safeguards are best-effort, not comprehensive
-PII filtering: transformed, split, unknown or independently logged values may
-remain. Browser logs, screenshots, agent-provider transcripts, tool artifacts
-and third-party caches are not comprehensively redacted. Keep them private and
-retain them only as long as necessary. Rotate credentials and revoke exposed
-OAuth tokens if an exposure is suspected.
+Application worker logs redact exact known secrets, including common
+JSON-escaped representations. Redaction is best-effort and does not
+constitute comprehensive PII filtering.
 
-## Agent execution and trust boundaries
+Browser logs, screenshots, agent-provider transcripts and third-party
+artifacts are not subject to comprehensive redaction. Review all
+diagnostic artifacts before disclosure.
 
-The current Claude Code and Codex launchers use broad agent execution permissions.
-Prompt instructions constrain intended behaviour but are **not a technical
-sandbox**. A malicious job page, attachment, tool output or persistent memory
-entry may attempt prompt injection or misdirect an agent. Treat all externally
-retrieved content as untrusted; verify the destination and intended action before
-providing credentials or personal information. The current implementation does
-not guarantee filesystem, network or subprocess isolation. Run it in an isolated,
-least-privilege environment with no unrelated credentials or sensitive files
-available to the agent. Do not run concurrent independent application sessions
-against the same browser profiles, CDP ports or data directory.
+## Agent Execution and Trust Boundaries
 
-The application agent and the preparation LLM provider may receive personal
-information and job descriptions according to their configured role. Their own
-retention, privacy, and usage policies apply. Do not assume local-only processing.
-Simplify Copilot and employer portals are separate external services. Browser
-profiles may contain authenticated sessions; do not clone a personal browsing
-profile with unrelated accounts or extensions.
+Claude Code and Codex launchers operate with broad execution permissions.
+Prompt-level constraints do not constitute a technical sandbox.
+The current implementation does not guarantee filesystem, network
+or subprocess isolation.
 
-## Authorization and human participation
+External content and persistent memory entries represent potential
+prompt-injection surfaces. Execution in an isolated, least-privilege
+environment is recommended.
 
-Security challenges, CAPTCHA, identity verification and other interactions that
-require direct human participation must be handled by the applicant. Access
-restrictions and unsupported or uncertain workflows should be recorded for
-review. The optional inherited CapSolver configuration is not validated by this
-security change and should not be used to circumvent access controls or human
-verification requirements.
+The application agent, preparation LLM provider, Simplify Copilot
+and employer portals constitute external trust boundaries and are
+subject to their respective privacy and data-retention policies.
 
-Gmail integration uses read-only OAuth authorization and a dedicated recruitment
-mailbox. Application workers receive scoped delivery diagnostics, not a general
-correspondence reader. Supervised correspondence is a separate mode. Revoke
-OAuth authorization when no longer required.
+## Authorization and Human Participation
 
-A dry run prevents the intended final submission; it does not guarantee the
-absence of side effects, such as account registration or saved form state. Review
-uncertain submission states rather than retrying them blindly.
+CAPTCHA, identity verification and other interactions requiring
+direct human participation must be resolved by the applicant.
+Access controls must not be circumvented, including through the
+optional inherited CapSolver integration.
 
-## Reporting
+Gmail integration uses read-only OAuth authorization. Application
+workers receive scoped delivery diagnostics rather than unrestricted
+mailbox access. Supervised correspondence operates as a separate mode.
 
-Report suspected security issues privately to the maintainer through an available
-private contact or GitHub private vulnerability reporting (if enabled). Do not
-include credentials, applicant information, or unredacted diagnostic files in
-public issues or pull requests. Provide a minimal synthetic reproduction instead.
+Dry-run execution prevents intended final submission but does not
+preclude external side effects, including account registration and
+persisted form state. Uncertain submission states require review
+before retrying.
+
+## Security Reporting
+
+Report suspected security vulnerabilities privately to the maintainer.
+
+Reports should include a minimal reproduction using synthetic or
+appropriately anonymized data. Credentials, applicant information,
+and sensitive diagnostic artifacts must not be disclosed publicly.

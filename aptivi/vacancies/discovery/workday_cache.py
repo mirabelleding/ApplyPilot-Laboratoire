@@ -3,15 +3,10 @@ from __future__ import annotations
 import json
 import time
 
+from sqlalchemy import Connection, select
+from sqlalchemy.dialects.sqlite import insert
 
-def initialize(conn):
-    conn.execute("""CREATE TABLE IF NOT EXISTS workday_detail_cache (
-        identity TEXT PRIMARY KEY,
-        signature TEXT NOT NULL,
-        fetched_at REAL NOT NULL,
-        detail TEXT NOT NULL
-    )""")
-    conn.commit()
+from aptivi.vacancies.storage.schema import workday_detail_cache
 
 
 def identity(employer, job):
@@ -30,30 +25,40 @@ def signature(job):
     )
 
 
-def load(conn, employer, job, hours):
+def load(
+    conn: Connection, employer: dict, job: dict, hours: float,
+) -> dict | None:
     if not hours:
         return None
-    row = conn.execute(
-        "SELECT detail FROM workday_detail_cache WHERE identity=? "
-                           "AND signature=? AND fetched_at>=?",
-        (
-            identity(employer, job),
-            signature(job),
-            time.time() - hours * 3600,
+    c = workday_detail_cache.c
+    detail = conn.scalar(
+        select(c.detail)
+        .where(
+            c.identity == identity(employer, job),
+            c.signature == signature(job),
+            c.fetched_at >= time.time() - hours * 3600,
         ),
-    ).fetchone()
+    )
 
-    return json.loads(row[0]) if row else None
+    return json.loads(detail) if detail is not None else None
 
 
-def save(conn, employer, job, detail):
-    conn.execute("""INSERT INTO workday_detail_cache VALUES (?, ?, ?, ?)
-        ON CONFLICT(identity) DO UPDATE SET signature=excluded.signature,
-        fetched_at=excluded.fetched_at, detail=excluded.detail""",
-        (
-            identity(employer, job),
-            signature(job),
-            time.time(),
-            json.dumps(detail),
-        ))
-    conn.commit()
+def save(
+    conn: Connection, employer: dict, job: dict, detail: dict,
+) -> None:
+    stmt = insert(workday_detail_cache).values(
+        identity=identity(employer, job),
+        signature=signature(job),
+        fetched_at=time.time(),
+        detail=json.dumps(detail),
+    )
+    conn.execute(
+        stmt.on_conflict_do_update(
+            index_elements=[workday_detail_cache.c.identity],
+            set_=dict(
+                signature=stmt.excluded.signature,
+                fetched_at=stmt.excluded.fetched_at,
+                detail=stmt.excluded.detail,
+            ),
+        ),
+    )

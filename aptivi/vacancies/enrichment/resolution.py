@@ -1,9 +1,12 @@
 import json
 import logging
-import sqlite3
 from urllib.parse import urljoin
 
 from playwright.sync_api import sync_playwright
+from sqlalchemy import Connection, select
+from sqlalchemy.exc import IntegrityError
+
+from aptivi.vacancies.storage.schema import enrichment, jobs
 
 log = logging.getLogger(__name__)
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
@@ -22,7 +25,7 @@ def resolve_url(raw_url: str, site: str) -> str | None:
     if not raw_url:
         return None
 
-    if raw_url.startswith("http://") or raw_url.startswith("https://"):
+    if raw_url.startswith(("http://", "https://")):
         return raw_url
 
     if site == "WelcomeToTheJungle":
@@ -45,9 +48,11 @@ def resolve_url(raw_url: str, site: str) -> str | None:
     return urljoin(base, raw_url)
 
 
-def resolve_all_urls(conn: sqlite3.Connection) -> dict:
+def resolve_all_urls(conn: Connection) -> dict:
     """Resolve all relative URLs in the database. Returns stats."""
-    rows = conn.execute("SELECT url, site FROM jobs").fetchall()
+    rows = conn.execute(
+        select(jobs.c.url, jobs.c.site)
+    ).all()
     resolved = 0
     failed = 0
     already_absolute = 0
@@ -55,7 +60,7 @@ def resolve_all_urls(conn: sqlite3.Connection) -> dict:
     for row in rows:
         url, site = row[0], row[1]
 
-        if url.startswith("http://") or url.startswith("https://"):
+        if url.startswith(("http://", "https://")):
             already_absolute += 1
             continue
 
@@ -64,13 +69,17 @@ def resolve_all_urls(conn: sqlite3.Connection) -> dict:
         if new_url and new_url != url:
             try:
                 conn.execute(
-                    "UPDATE jobs SET url = ? WHERE url = ?",
-                    (new_url, url),
+                    jobs.update()
+                    .where(jobs.c.url == url)
+                    .values(url=new_url),
                 )
                 resolved += 1
 
-            except sqlite3.IntegrityError:
-                conn.execute("DELETE FROM jobs WHERE url = ?", (url,))
+            except IntegrityError:
+                conn.execute(
+                    jobs.delete()
+                    .where(jobs.c.url == url)
+                )
                 resolved += 1
 
         else:
@@ -79,19 +88,32 @@ def resolve_all_urls(conn: sqlite3.Connection) -> dict:
     # Also resolve relative application_urls
     app_resolved = 0
     rows = conn.execute(
-        "SELECT url, site, application_url FROM jobs "
-        "WHERE application_url IS NOT NULL AND application_url != '' "
-        "AND application_url NOT LIKE 'http%'"
+        select(
+            jobs.c.job_id,
+            jobs.c.site,
+            enrichment.c.application_url,
+        )
+        .join(
+            enrichment,
+            jobs.c.job_id == enrichment.c.job_id
+        )
+        .where(
+            enrichment.c.application_url.is_not(None),
+            enrichment.c.application_url != "",
+            ~enrichment.c.application_url.like("http%"),
+        ),
     ).fetchall()
 
     for row in rows:
-        url, site, app_url = row[0], row[1], row[2]
+        job_id, site, app_url = row
         new_app = resolve_url(app_url, site)
 
         if new_app and new_app != app_url:
             conn.execute(
-                "UPDATE jobs SET application_url = ? WHERE url = ?",
-                (new_app, url),
+                enrichment
+                .update()
+                .where(enrichment.c.job_id == job_id)
+                .values(application_url=new_app),
             )
             app_resolved += 1
 
@@ -105,12 +127,15 @@ def resolve_all_urls(conn: sqlite3.Connection) -> dict:
     }
 
 
-def resolve_wttj_urls(conn: sqlite3.Connection) -> int:
+def resolve_wttj_urls(conn: Connection) -> int:
     """Re-fetch WTTJ Algolia API to get proper detail URLs and fix slug-as-title.
     Returns count of URLs updated."""
     wttj_jobs = conn.execute(
-        "SELECT url, title FROM jobs WHERE site = 'WelcomeToTheJungle'"
+        select(jobs.c.url, jobs.c.title)
+        .where(jobs.c.site == "WelcomeToTheJungle"),
     ).fetchall()
+
+    conn.commit()
 
     if not wttj_jobs:
         return 0
@@ -132,6 +157,7 @@ def resolve_wttj_urls(conn: sqlite3.Connection) -> int:
         browser = p.chromium.launch(headless=True)
         page = browser.new_page(user_agent=UA)
         page.on("response", capture_algolia)
+
         page.goto(
             "https://www.welcometothejungle.com/en/jobs?query=developer&refinementList%5Bremote%5D%5B%5D=fulltime",
             timeout=60000,
@@ -150,6 +176,7 @@ def resolve_wttj_urls(conn: sqlite3.Connection) -> int:
     for rs in results:
         for hit in rs.get("hits", []):
             slug = hit.get("slug", "")
+
             org = hit.get("organization", {})
             org_slug = (
                 org.get("slug", "")
@@ -176,19 +203,19 @@ def resolve_wttj_urls(conn: sqlite3.Connection) -> int:
         if match:
             try:
                 conn.execute(
-                    "UPDATE jobs SET url = ?, title = ? WHERE url = ?",
-                    (
-                        match["url"],
-                        match["name"] or old_title,
-                        old_url,
+                    jobs
+                    .update()
+                    .where(jobs.c.url == old_url)
+                    .values(
+                        url=match["url"],
+                        title=match["name"] or old_title,
                     ),
                 )
                 updated += 1
 
-            except sqlite3.IntegrityError:
+            except IntegrityError:
                 conn.execute(
-                    "DELETE FROM jobs WHERE url = ?",
-                    (old_url,),
+                    jobs.delete().where(jobs.c.url == old_url),
                 )
                 updated += 1
 
@@ -197,19 +224,19 @@ def resolve_wttj_urls(conn: sqlite3.Connection) -> int:
                 if s in old_url or old_url in s:
                     try:
                         conn.execute(
-                            "UPDATE jobs SET url = ?, title = ? WHERE url = ?",
-                            (
-                                data["url"],
-                                data["name"] or old_title,
-                                old_url,
+                            jobs
+                            .update()
+                            .where(jobs.c.url == old_url)
+                            .values(
+                                url=data["url"],
+                                title=data["name"] or old_title,
                             ),
                         )
                         updated += 1
 
-                    except sqlite3.IntegrityError:
+                    except IntegrityError:
                         conn.execute(
-                            "DELETE FROM jobs WHERE url = ?",
-                            (old_url,),
+                            jobs.delete().where(jobs.c.url == old_url),
                         )
                         updated += 1
                     break

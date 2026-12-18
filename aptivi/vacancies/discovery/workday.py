@@ -1,7 +1,6 @@
 import json
 import logging
 import re
-import sqlite3
 import time
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -9,6 +8,8 @@ from datetime import datetime, timezone
 from html.parser import HTMLParser
 
 import yaml
+from sqlalchemy import Connection, case, func, select
+from sqlalchemy.dialects.sqlite import insert
 
 from aptivi.runtime.config import loaders as config_loaders
 from aptivi.runtime.config.paths import CONFIG_DIR
@@ -20,8 +21,9 @@ from aptivi.vacancies.exclusions import (
     employer_name,
     remember_employer,
 )
-from aptivi.vacancies.storage.connection import get_connection
-from aptivi.vacancies.storage.schema import init_db
+from aptivi.vacancies.storage._database import pipeline_connection
+from aptivi.vacancies.storage.schema import enrichment
+from aptivi.vacancies.storage.schema import jobs as jobs_table
 
 log = logging.getLogger(__name__)
 
@@ -347,17 +349,19 @@ def search_employer(
 def _fetch_one_detail(
     employer: dict,
     job: dict,
-    conn=None,
+    conn: Connection | None = None,
     cache_hours=24,
 ) -> dict:
     """Fetch detail for a single job."""
 
     try:
-        detail = (
-            workday_cache.load(conn, employer, job, cache_hours)
-            if conn is not None
-            else None
-        )
+        detail = None
+
+        if conn is not None:
+            with conn.begin():
+                detail = workday_cache.load(
+                    conn, employer, job, cache_hours,
+                )
 
         if detail is None:
             detail = workday_detail(employer, job["external_path"])
@@ -369,7 +373,8 @@ def _fetch_one_detail(
                 raise ValueError("missing Workday job detail")
 
             if conn is not None and cache_hours:
-                workday_cache.save(conn, employer, job, detail)
+                with conn.begin():
+                    workday_cache.save(conn, employer, job, detail)
         info = detail["jobPostingInfo"]
 
         raw_desc = info.get("jobDescription", "")
@@ -390,7 +395,7 @@ def _fetch_one_detail(
 def fetch_details(
     employer: dict,
     jobs: list[dict],
-    conn=None,
+    conn: Connection | None = None,
     cache_hours=24,
 ) -> list[dict]:
     """Fetch full description + apply URL for each job sequentially."""
@@ -435,7 +440,7 @@ def fetch_details(
 # -- DB storage --------------------------------------------------------------
 
 def store_results(
-    conn: sqlite3.Connection,
+    conn: Connection,
     jobs: list[dict],
     employers: dict,
     search_cfg: dict | None = None,
@@ -477,34 +482,72 @@ def store_results(
             continue
         strategy = "workday_api"
 
-        try:
+        c = jobs_table.c
+        job_id = conn.scalar(
+            insert(jobs_table)
+            .values(
+                url=url,
+                title=job.get("title"),
+                description=short_desc,
+                location=job.get("location"),
+                site=site,
+                strategy=strategy,
+                discovered_at=now,
+                employer=employer,
+            )
+            .on_conflict_do_nothing(index_elements=[c.url])
+            .returning(c.job_id),
+        )
+
+        if job_id is not None:
+            conn.execute(enrichment.insert().values(
+                job_id=job_id,
+                full_description=full_description,
+                application_url=url,
+                detail_scraped_at=detail_scraped_at,
+                detail_error=detail_error,
+            ))
+            new += 1
+            continue
+        existing += 1
+
+        if full_description:
+            job_id = conn.scalar(select(c.job_id).where(c.url == url))
             conn.execute(
-                "INSERT INTO jobs (url, title, salary, description, location, site, strategy, "
-                "discovered_at, full_description, application_url, detail_scraped_at, detail_error, employer) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                (
-                    url,
-                    job.get("title"),
-                    None, short_desc,
-                    job.get("location"),
-                    site, strategy, now,
-                    full_description, url, detail_scraped_at,
-                    detail_error, employer,
+                jobs_table.update()
+                .where(c.job_id == job_id)
+                .values(
+                    description=func.coalesce(c.description, short_desc),
                 ),
             )
-            new += 1
-
-        except sqlite3.IntegrityError:
-            existing += 1
-
-            if full_description:
-                conn.execute("""UPDATE jobs SET full_description=COALESCE(full_description, ?),
-                    description=COALESCE(description, ?), application_url=COALESCE(application_url, ?),
-                    detail_scraped_at=CASE WHEN full_description IS NULL THEN ? ELSE detail_scraped_at END,
-                    detail_error=CASE WHEN full_description IS NULL THEN NULL ELSE detail_error END
-                    WHERE url=?""", (full_description, short_desc, url, now, url))
-
-    conn.commit()
+            e = enrichment.c
+            stmt = insert(enrichment).values(
+                job_id=job_id,
+                full_description=full_description,
+                application_url=url,
+                detail_scraped_at=now,
+            )
+            conn.execute(
+                stmt.on_conflict_do_update(
+                    index_elements=[e.job_id],
+                    set_=dict(
+                        full_description=func.coalesce(
+                            e.full_description, full_description,
+                        ),
+                        application_url=func.coalesce(
+                            e.application_url, url,
+                        ),
+                        detail_scraped_at=case(
+                            (e.full_description.is_(None), now),
+                            else_=e.detail_scraped_at,
+                        ),
+                        detail_error=case(
+                            (e.full_description.is_(None), None),
+                            else_=e.detail_error,
+                        ),
+                    ),
+                ),
+            )
 
     return new, existing
 
@@ -567,40 +610,43 @@ def _process_one(
         if search_cfg is None
         else search_cfg
     )
-    conn = get_connection()
-    detail_error = None
+    with pipeline_connection() as conn:
+        detail_error = None
 
-    try:
-        jobs = fetch_details(
-            emp, jobs, conn,
-            search_cfg.get("discovery", {}).get(
-                "workday_detail_cache_hours",
-                24,
-            ),
-        )
+        try:
+            jobs = fetch_details(
+                emp, jobs, conn,
+                search_cfg.get("discovery", {}).get(
+                    "workday_detail_cache_hours",
+                    24,
+                ),
+            )
 
-    except Exception as e:
-        log.error(
-            "%s: ERROR fetching details for '%s': %s",
-            emp["name"], search_text, e,
-        )
-        detail_error = str(e)
+        except Exception as e:
+            log.error(
+                "%s: ERROR fetching details for '%s': %s",
+                emp["name"], search_text, e,
+            )
+            detail_error = str(e)
 
-    detail_failures = sum(
-        bool(job.get("detail_error"))
-        for job in jobs
-    )
-    jobs = [
-        job for job in jobs
-        if remote_allowed(
-            " | ".join(
-                str(job.get(key) or "")
-                for key in ("location", "remote_type")
-            ),
-            search_cfg,
+        detail_failures = sum(
+            bool(job.get("detail_error"))
+            for job in jobs
         )
-    ]
-    new, existing = store_results(conn, jobs, employers, search_cfg)
+        jobs = [
+            job for job in jobs
+            if remote_allowed(
+                " | ".join(
+                    str(job.get(key) or "")
+                    for key in ("location", "remote_type")
+                ),
+                search_cfg,
+            )
+        ]
+        with conn.begin():
+            new, existing = store_results(
+                conn, jobs, employers, search_cfg,
+            )
     log.info(
         "%s: %d new, %d already in DB",
         emp["name"],
@@ -651,9 +697,6 @@ def scrape_employers(
 
     if reject_locs is None:
         reject_locs = []
-
-    # Ensure DB schema
-    workday_cache.initialize(init_db())
 
     total_new = 0
     total_existing = 0

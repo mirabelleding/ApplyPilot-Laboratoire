@@ -69,7 +69,6 @@ introduced throughout the Laboratoire's development.
 
 - Reorganized runtime configuration, persistent databases, and generated application artifacts.
 - Introduced configurable browser dimensions.
-- Added the `pilot` CLI alias.
 - Enabled automated cross-version testing on Python 3.11–3.13.
 - Resolved version information from installed package metadata.
 - Enhanced sensitive artifact handling and credential redaction.
@@ -100,7 +99,7 @@ introduced throughout the Laboratoire's development.
 # Historical Release Notes — ApplyPilot
 
 The Laboratoire derives from an unreleased Codex-support branch
-in a fork of [ApplyPilot](https://github.com/Pickle-Pixel/ApplyPilot) authored by [haroldxie](https://github.com/haroldxie), project created by [Pickle-Pixel](https://github.com/Pickle-Pixel).
+in a fork of [ApplyPilot](https://github.com/Pickle-Pixel/ApplyPilot) authored by [haroldxie](https://github.com/mirabelleding/Aptivi-Laboratoire/commits?author=haroldxie2308), project created by [Pickle-Pixel](https://github.com/Pickle-Pixel).
 
 The inherited Git history includes
 [Codex provider support (`4e685c1`)](https://github.com/mirabelleding/Aptivi-Laboratoire/commit/4e685c1778b3db39b1e24615b15a1b34ca1c86a7)

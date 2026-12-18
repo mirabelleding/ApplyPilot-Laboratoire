@@ -31,4 +31,5 @@ def extract_scraping_json(text: str) -> dict:
 
         except json.JSONDecodeError:
             text = text[:-1].rstrip()
+
     raise json.JSONDecodeError("Could not parse JSON", text, 0)

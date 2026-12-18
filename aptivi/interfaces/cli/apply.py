@@ -11,7 +11,9 @@ from aptivi.automation.ai.agents.backends import (
     codex_login_ok,
     get_agent_backend,
 )
-from aptivi.interfaces.cli.bootstrap import _bootstrap
+from aptivi.runtime.config.environment import (
+    initialize_environment,
+)
 
 console = get_console()
 
@@ -84,7 +86,7 @@ def apply(
     ),
 ) -> None:
     """Launch auto-apply to submit job applications."""
-    _bootstrap()
+    initialize_environment()
 
     from aptivi.runtime.config.paths import (
         PROFILE_PATH as _profile_path,
@@ -171,7 +173,11 @@ def apply(
         load_search_config()
 
     except ConfigError as exc:
-        console.print(str(exc), style="red", markup=False)
+        console.print(
+            str(exc),
+            style="red",
+            markup=False
+        )
         raise typer.Exit(code=1) from None
 
     if not RESUME_PDF_PATH.is_file():
@@ -181,7 +187,10 @@ def apply(
         )
         raise typer.Exit(code=1)
 
-    if not (RESUME_PATH.is_file() or RESUME_TEX_PATH.is_file()):
+    if not (
+        RESUME_PATH.is_file()
+        or RESUME_TEX_PATH.is_file()
+    ):
         console.print(
             "[red]Master résumé text not found.[/red] "
             "Supply settings/resume.txt or resume.tex using aptivi init.",
@@ -243,11 +252,13 @@ def apply(
     console.print(
         f"  Limit:    {'unlimited' if limit is None else limit}",
     )
+
     console.print(f"  Workers:  {workers}")
     console.print(f"  Backend:  {backend.name}")
     console.print(
         f"  Mode:     {'continuous' if continuous else 'batch'}",
     )
+
     console.print(f"  Headless: {headless}")
     console.print(f"  Dry run:  {dry_run}")
     console.print(f"  Save page: {save_page}")

@@ -217,7 +217,7 @@ execution, and diagnostic artifacts.
 | Location | Responsibility |
 |---|---|
 | `settings/` | Applicant profile, search configuration, provider settings, and runtime inputs |
-| `db/jobs.db` | Vacancy records, application state, and discovery-related persistence |
+| `db/pipeline.db` | Vacancy records, application state, and discovery-related persistence |
 | `db/memory.db` | Operational reflections, lessons, experience rewards, lesson exposures and acquisition provenance, account observations, issues, and the rebuildable answer index |
 | `db/telemetry.db` | Run and attempt measurements, agent usage, and source provenance |
 | `learning/` | Human-maintained knowledge and narrative answers; generated operational views |

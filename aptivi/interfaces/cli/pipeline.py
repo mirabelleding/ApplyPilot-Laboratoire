@@ -5,13 +5,15 @@ from typing import Optional
 import typer
 from rich import get_console
 
-from aptivi.interfaces.cli.bootstrap import _bootstrap
+from aptivi.runtime.config.environment import load_env
 
 console = get_console()
 
 
 VALID_STAGES = (
-    "discover", "enrich", "score",
+    "discover",
+    "enrich",
+    "score",
 )
 
 
@@ -55,7 +57,7 @@ def run(
     ),
 ) -> None:
     """Run pipeline stages: discover, enrich, score."""
-    _bootstrap()
+    load_env()
 
     from aptivi.pipeline.runner import run_pipeline
 
@@ -86,12 +88,19 @@ def run(
 
     except ConfigError as exc:
         console.print(str(exc), style="red", markup=False)
+
         raise typer.Exit(code=1) from None
 
     # Gate AI stages behind Tier 2
     llm_stages = {"score"}
 
-    if any(s in stage_list for s in llm_stages) or "all" in stage_list:
+    if (
+        any(
+            s in stage_list
+            for s in llm_stages
+        )
+        or "all" in stage_list
+    ):
         from aptivi.runtime.infrastructure.capabilities import (
             check_tier,
         )

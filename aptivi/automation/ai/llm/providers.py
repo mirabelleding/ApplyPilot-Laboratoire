@@ -3,10 +3,11 @@ import shutil
 
 
 def _detect_provider() -> tuple[str, str, str, str]:
-    """Return (provider, base_url, model, api_key) from environment variables.
+    """
+    Return (provider, base_url, model, api_key) from environment variables.
 
-    Reads env at call time (not module import time) so that load_env() called
-    in _bootstrap() is always visible here.
+    Read the environment at call time so configuration loaded during
+    runtime initialization is available.
     """
     provider = provider_name()
     gemini_key = os.environ.get("GEMINI_API_KEY", "")
@@ -74,7 +75,6 @@ def _detect_provider() -> tuple[str, str, str, str]:
 
 
 def provider_name() -> str:
-    """Return the configured provider for scoring/tailoring/cover letters."""
     configured = os.environ.get("LLM_PROVIDER", "").strip().lower()
 
     if configured in {"gemini", "openai", "local", "codex"}:

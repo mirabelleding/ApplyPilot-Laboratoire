@@ -5,8 +5,10 @@ from rich import get_console
 from rich.columns import Columns
 from rich.table import Table
 
-from aptivi.interfaces.cli.bootstrap import _bootstrap
 from aptivi.interfaces.ui.statistics import _render_score_distribution
+from aptivi.runtime.config.environment import (
+    initialize_environment,
+)
 
 console = get_console()
 
@@ -22,16 +24,17 @@ def status(
     ),
 ) -> None:
     """Show pipeline statistics from the database."""
-    _bootstrap()
+    initialize_environment()
 
     from aptivi.automation.learning.memory import count_open_issues
+    from aptivi.vacancies.storage._database import pipeline_connection
     from aptivi.vacancies.storage.repository import get_stats
 
-    stats = get_stats(min_score=min_score)
+    with pipeline_connection() as conn, conn.begin():
+        stats = get_stats(conn, min_score=min_score)
 
     console.print("\n[bold]Aptivi Pipeline Status[/bold]\n")
 
-    # Summary table
     summary = Table(
         title="Pipeline Overview",
         show_header=True,
@@ -104,7 +107,6 @@ def status(
 
     console.print(summary)
 
-    # Score distributions
     if stats["score_distribution"]:
         distributions = [
             _render_score_distribution(
@@ -120,7 +122,6 @@ def status(
         console.print()
         console.print(Columns(distributions, padding=(0, 2)))
 
-    # By site
     if show_sources and stats["by_site"]:
         site_table = Table(
             title="\nJobs by Source",
@@ -138,9 +139,9 @@ def status(
     console.print()
 
 
-def dashboard() -> None:
+def dashboard() -> None:    #TODO: move arg status to dashboard; html to dashboard --html
     """Generate and open the HTML dashboard in your browser."""
-    _bootstrap()
+    initialize_environment()
 
     from aptivi.interfaces.ui.dashboard import open_dashboard
 

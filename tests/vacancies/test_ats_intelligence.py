@@ -1,14 +1,23 @@
-import sqlite3
 from datetime import datetime, timezone
+
+import pytest
+from sqlalchemy import select
 
 from aptivi.vacancies.discovery.ats.lifecycle import (
     fresh_enough,
-    init_board_health,
     reconcile_snapshot,
     record_health,
     timestamp,
 )
 from aptivi.vacancies.discovery.locations import location_matches
+from aptivi.vacancies.storage._database import pipeline_connection
+from aptivi.vacancies.storage.schema import (
+    ats_board_health,
+    enrichment,
+    job_state,
+    jobs,
+    scores,
+)
 
 
 def test_country_aware_remote():
@@ -55,55 +64,115 @@ def test_provider_timestamps():
     )
 
 
-def test_snapshot_lifecycle_and_failure(tmp_path):
-    conn = sqlite3.connect(tmp_path/'test.db')
-    conn.execute("""CREATE TABLE jobs (url TEXT PRIMARY KEY,title,description,location,site,strategy,discovered_at,employer TEXT,
-        full_description,application_url,detail_scraped_at,ats_provider,ats_board,ats_job_key,posted_at,
-        source_updated_at,last_seen_at,last_checked_at,source_content_hash,is_active INTEGER DEFAULT 1,
-        ats_missing_count INTEGER DEFAULT 0, closed_at, fit_score)""")
-    init_board_health(conn);conn.commit()
-    j = {
-        "url":"https://boards.greenhouse.io/acme/jobs/123",
-        "application_url":"https://job-boards.greenhouse.io/acme/jobs/123",
-        "title":"Engineer",
-        "full_description":"first",
-        "location":"Toronto",
+@pytest.fixture
+def conn(tmp_path):
+    with pipeline_connection(tmp_path / "pipeline.db") as conn:
+        yield conn
+
+
+@pytest.fixture
+def posting():
+    return {
+        "url": "https://boards.greenhouse.io/acme/jobs/123",
+        "application_url": "https://job-boards.greenhouse.io/acme/jobs/123",
+        "title": "Engineer",
+        "full_description": "first",
+        "location": "Toronto",
     }
-    def crawl(rows, matches): return reconcile_snapshot(
-        conn, rows, matches,
-        "Acme", "greenhouse", "acme",
-    )
-    assert crawl([j],[j]) == (1,0)
-    assert crawl([j],[]) == (0,0)  # filtering must not close
-    assert (
-        conn.execute("SELECT is_active, ats_missing_count FROM jobs").fetchone()
-        == (1,0)
-    )
-    assert crawl([],[]) == (0,0)
-    record_health(
-        conn, "greenhouse", "acme",
-        "Acme",
-        error="HTTP 429",
-    );conn.commit()
-    assert (
-        conn.execute("SELECT is_active, ats_missing_count FROM jobs").fetchone()
-        == (1,1)
-    )
-    assert crawl([],[]) == (0,0)
-    assert (
-        conn.execute("SELECT is_active, ats_missing_count FROM jobs").fetchone()
-        == (0,2)
-    )
-    assert crawl([j],[j]) == (0,1)
-    assert (
-        conn.execute(
-            "SELECT is_active, ats_missing_count, closed_at FROM jobs",
-        ).fetchone()
-        == (1,0,None)
-    )
-    assert (
-        conn.execute(
-            "SELECT consecutive_failures FROM ats_board_health",
-        ).fetchone()[0]
-        == 0
-    )
+
+
+def crawl(conn, rows, matches):
+    with conn.begin():
+        conn.exec_driver_sql("BEGIN IMMEDIATE")
+
+        return reconcile_snapshot(
+            conn, rows, matches, "Acme", "greenhouse", "acme",
+        )
+
+
+def test_snapshot_lifecycle_and_failure(conn, posting):
+    c = jobs.c
+    state = select(c.is_active, c.ats_missing_count, c.closed_at)
+    assert crawl(conn, [posting], [posting]) == (1, 0)
+    assert crawl(conn, [posting], []) == (0, 0)
+
+    with conn.begin():
+        assert conn.execute(state).one() == (1, 0, None)
+
+    assert crawl(conn, [], []) == (0, 0)
+
+    with conn.begin():
+        record_health(
+            conn, "greenhouse", "acme", "Acme", error="HTTP 429",
+        )
+        assert conn.execute(state).one() == (1, 1, None)
+        assert conn.scalar(
+            select(ats_board_health.c.consecutive_failures),
+        ) == 1
+
+    assert crawl(conn, [], []) == (0, 0)
+
+    with conn.begin():
+        active, count, closed = conn.execute(state).one()
+        assert (active, count) == (0, 2)
+        assert closed is not None
+
+    assert crawl(conn, [posting], [posting]) == (0, 1)
+
+    with conn.begin():
+        assert conn.execute(state).one() == (1, 0, None)
+        assert conn.scalar(
+            select(ats_board_health.c.consecutive_failures),
+        ) == 0
+
+
+@pytest.mark.parametrize("fit_score", [None, 0, 8])
+def test_snapshot_refresh_preserves_scored_description(
+    conn, posting, fit_score,
+):
+    assert crawl(conn, [posting], [posting]) == (1, 0)
+
+    with conn.begin():
+        job_id = conn.scalar(select(jobs.c.job_id))
+
+        if fit_score is not None:
+            conn.execute(scores.insert().values(
+                job_id=job_id, fit_score=fit_score,
+            ))
+        old = conn.execute(select(job_state)).mappings().one()
+
+    changed = {
+        **posting,
+        "full_description": "changed",
+        "application_url": posting["application_url"] + "/apply",
+    }
+    assert crawl(conn, [changed], [changed]) == (0, 1)
+
+    with conn.begin():
+        row = conn.execute(select(job_state)).mappings().one()
+        assert row["job_id"] == job_id
+        assert row["fit_score"] == fit_score
+        assert row["full_description"] == (
+            "changed" if fit_score is None else "first"
+        )
+        assert row["detail_scraped_at"] == old["detail_scraped_at"]
+        assert row["application_url"] == changed["application_url"]
+
+
+def test_snapshot_failure_rolls_back_all_stage_writes(conn, posting):
+    malformed = {
+        **posting,
+        "url": "https://boards.greenhouse.io/acme/jobs/456",
+        "application_url": "https://boards.greenhouse.io/acme/jobs/456",
+        "title": "Another engineer",
+    }
+    # Force an enrichment failure after source insertion.
+    del malformed["application_url"]
+
+    with pytest.raises(KeyError):
+        crawl(conn, [posting, malformed], [posting, malformed])
+
+    with conn.begin():
+        assert conn.execute(select(jobs)).all() == []
+        assert conn.execute(select(enrichment)).all() == []
+        assert conn.execute(select(ats_board_health)).all() == []

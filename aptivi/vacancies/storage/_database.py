@@ -1,8 +1,10 @@
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 from sqlite3 import Connection as SQLiteConnection
 
 from alchemy_reflection import Database
-from sqlalchemy import URL, event
+from sqlalchemy import URL, Connection, event
 
 from aptivi.runtime.config.paths import PIPELINE_DB_PATH
 from aptivi.runtime.infrastructure.security import private_directory
@@ -39,8 +41,8 @@ def open_pipeline_database(
         URL.create(
             "sqlite",
             database=str(path.absolute()),
-        )
-        )
+        ),
+    )
     event.listen(
         db.engine,
         "connect",
@@ -49,7 +51,9 @@ def open_pipeline_database(
 
     try:
         with db.engine.connect() as conn:
-            conn.exec_driver_sql("PRAGMA journal_mode=WAL").scalar_one()
+            conn.exec_driver_sql(
+                "PRAGMA journal_mode=WAL"
+            ).scalar_one()
 
         with db.engine.begin() as conn:
             conn.exec_driver_sql("BEGIN IMMEDIATE")
@@ -60,3 +64,18 @@ def open_pipeline_database(
         raise
 
     return db
+
+
+@contextmanager
+def pipeline_connection(
+    path: Path | str | None = None,
+) -> Iterator[Connection]:
+    """Open a pipeline connection; callers own transactions."""
+    db = open_pipeline_database(path)
+
+    try:
+        with db.engine.connect() as conn:
+            yield conn
+
+    finally:
+        db.dispose()

@@ -3,7 +3,16 @@ from __future__ import annotations
 import hashlib
 from datetime import datetime, timedelta, timezone
 
+from sqlalchemy import Connection, and_, case, func, or_, select
+from sqlalchemy.dialects.sqlite import insert
+
 from aptivi.vacancies.identity import ats_identity
+from aptivi.vacancies.storage.schema import (
+    ats_board_health,
+    enrichment,
+    jobs,
+    scores,
+)
 
 
 def timestamp(value):
@@ -56,18 +65,9 @@ def posting_key(job):
     )
 
 
-def init_board_health(conn):
-    conn.execute("""CREATE TABLE IF NOT EXISTS ats_board_health (
-        provider TEXT NOT NULL, board TEXT NOT NULL, company TEXT,
-        last_checked_at TEXT NOT NULL, last_success_at TEXT,
-        status TEXT NOT NULL, consecutive_failures INTEGER NOT NULL DEFAULT 0,
-        postings INTEGER, error TEXT, PRIMARY KEY(provider, board)
-    )""")
-
-
 def record_health(
-    conn,
-    provider,
+    conn: Connection,
+    provider: str,
     board,
     company,
     *,
@@ -77,32 +77,49 @@ def record_health(
 ):
     now = now or datetime.now(timezone.utc).isoformat()
     success = error is None
-    conn.execute("""INSERT INTO ats_board_health
-        (provider, board, company, last_checked_at, last_success_at, status,
-         consecutive_failures, postings, error)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-        ON CONFLICT(provider, board) DO UPDATE SET company=excluded.company,
-            last_checked_at=excluded.last_checked_at,
-            last_success_at=COALESCE(excluded.last_success_at, ats_board_health.last_success_at),
-            status=excluded.status,
-            consecutive_failures=CASE WHEN excluded.status='ok' THEN 0 ELSE ats_board_health.consecutive_failures+1 END,
-            postings=COALESCE(excluded.postings, ats_board_health.postings), error=excluded.error""",
-        (
-            provider, board, company,
-            now,
-            now if success else None,
-            "ok" if success else "failed",
-            0 if success else 1,
-            postings, error,
-        ))
+    table = ats_board_health
+    stmt = insert(table).values(
+        provider=provider,
+        board=board,
+        company=company,
+        last_checked_at=now,
+        last_success_at=now if success else None,
+        status="ok" if success else "failed",
+        consecutive_failures=0 if success else 1,
+        postings=postings,
+        error=error,
+    )
+    c, incoming = table.c, stmt.excluded
+    conn.execute(
+        stmt.on_conflict_do_update(
+            index_elements=[c.provider, c.board],
+            set_=dict(
+                company=incoming.company,
+                last_checked_at=incoming.last_checked_at,
+                last_success_at=func.coalesce(
+                    incoming.last_success_at, c.last_success_at,
+                ),
+                status=incoming.status,
+                consecutive_failures=case(
+                    (incoming.status == "ok", 0),
+                    else_=c.consecutive_failures + 1,
+                ),
+                postings=func.coalesce(incoming.postings, c.postings),
+                error=incoming.error,
+            ),
+        ),
+    )
 
-
-def backfill_board(conn, provider, board):
+def backfill_board(conn: Connection, provider: str, board: str):
     """Associate legacy ATS rows only when their URL proves board identity."""
 
     for url, app_url in conn.execute(
-        "SELECT url, application_url FROM jobs WHERE strategy=? AND ats_board IS NULL",
-        (f"{provider}_api",),
+        select(jobs.c.url, enrichment.c.application_url)
+        .outerjoin(enrichment, jobs.c.job_id == enrichment.c.job_id)
+        .where(
+            jobs.c.strategy == f"{provider}_api",
+            jobs.c.ats_board.is_(None),
+        ),
     ):
         key = ats_identity(app_url) or ats_identity(url)
 
@@ -137,155 +154,203 @@ def backfill_board(conn, provider, board):
 
         if matches:
             conn.execute(
-                "UPDATE jobs SET ats_provider=?, ats_board=?, ats_job_key=? WHERE url=?",
-                (provider, board, key, url),
+                jobs.update()
+                .where(jobs.c.url == url)
+                .values(
+                    ats_provider=provider,
+                    ats_board=board,
+                    ats_job_key=key,
+                ),
             )
 
 
 def reconcile_snapshot(
-    conn,
-    rows,
-    matches,
-    company,
-    provider,
-    board,
+    conn: Connection,
+    rows: list[dict],
+    matches: list[dict],
+    company: str,
+    provider: str,
+    board: str,
     *,
-    missing_threshold=2,
-    now=None,
-):
-    """Refresh seen jobs and close only after repeated successful full-board misses.
+    missing_threshold: int = 2,
+    now: str | None = None,
+) -> tuple[int, int]:
+    """
+    Reconcile a complete board under a caller-owned immediate transaction.
 
-    rows is the complete unfiltered board; matches is the subset to insert.
-    Existing rows are refreshed regardless of today's search criteria.
+    Existing records are refreshed independently of current search criteria.
+    Only matching new records are inserted.
     """
 
     if missing_threshold < 1:
         raise ValueError("missing_threshold must be positive")
     now = now or datetime.now(timezone.utc).isoformat()
     keys = [posting_key(j) for j in rows]
+    seen = set(keys)
 
-    if len(keys) != len(set(keys)):
-        raise ValueError(
-            "duplicate posting identities in board snapshot",
-        )
+    if len(keys) != len(seen):
+        raise ValueError("duplicate posting identities in board snapshot")
     match_urls = {j["url"] for j in matches}
     new = existing = 0
-    conn.execute("BEGIN IMMEDIATE")
+    c = jobs.c
+    backfill_board(conn, provider, board)
 
-    try:
-        backfill_board(conn, provider, board)
-        seen = set(keys)
-
-        for j, key in zip(rows, keys):
-            desc = j.get("full_description")
-            digest = (
-                hashlib.sha256(desc.encode()).hexdigest()
-                if desc
-                else None
-            )
-            # Preserve the descriptions of previously scored vacancies.
-            cursor = conn.execute(
-                """
-                UPDATE jobs
-                SET
-                    ats_provider = ?, ats_board = ?,
-                    ats_job_key = ?, employer = ?,
-                    posted_at = COALESCE(?, posted_at),
-                    source_updated_at = COALESCE(?, source_updated_at),
-                    last_seen_at = ?, last_checked_at = ?,
-                    is_active = 1, closed_at = NULL, ats_missing_count = 0,
-                    source_content_hash = COALESCE(?, source_content_hash),
-                    application_url = COALESCE(?, application_url),
-                    full_description = CASE
-                        WHEN fit_score IS NULL
-                        THEN COALESCE(?, full_description)
-                        ELSE full_description
-                    END,
-                    detail_scraped_at = CASE
-                        WHEN ? IS NOT NULL
-                        THEN COALESCE(detail_scraped_at, ?)
-                        ELSE detail_scraped_at
-                    END
-                WHERE (
-                    ats_provider = ? AND ats_board = ? AND ats_job_key = ?
-                ) OR (
-                    url = ? AND (
-                        ats_provider IS NULL
-                        OR (ats_provider = ? AND ats_board = ?)
-                    )
-                )
-                """,
-                (
-                    provider, board, key,
-                    company,
-                    j.get("posted_at"),
-                    j.get("source_updated_at"),
-                    now, now, digest,
-                    j.get("application_url"),
-                    desc, desc, now,
-                    provider, board, key,
-                    j["url"],
-                    provider, board,
-                ))
-
-            if j["url"] not in match_urls:
-                continue
-
-            if cursor.rowcount:
-                existing += 1
-                continue
-            cursor = conn.execute("""INSERT INTO jobs (url,title,description,location,site,strategy,discovered_at,
-                full_description,application_url,detail_scraped_at,ats_provider,ats_board,ats_job_key,posted_at,
-                source_updated_at,last_seen_at,last_checked_at,source_content_hash,is_active,ats_missing_count,employer)
-                VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,1,0,?) ON CONFLICT(url) DO NOTHING""",
-                (
-                    j["url"],
-                    j["title"],
-                    desc[:500] if desc else None,
-                    j.get("location"),
-                    company,
-                    f"{provider}_api",
-                    now,
-                    desc,
-                    j["application_url"],
-                    now if desc else None,
-                    provider, board, key,
-                    j.get("posted_at"),
-                    j.get("source_updated_at"),
-                    now, now, digest,
-                    company,
-                ))
-            new += cursor.rowcount
-            existing += 1 - cursor.rowcount
-        missing = [(url, count or 0) for url, key, count in conn.execute(
-            'SELECT url, ats_job_key, ats_missing_count FROM jobs WHERE ats_provider=? '
-            'AND ats_board=? AND is_active=1',
-            (provider, board),
-        ) if key and key not in seen]
-
-        for url, count in missing:
-            count += 1
-            closed = count >= missing_threshold
-            conn.execute(
-                'UPDATE jobs SET last_checked_at=?, ats_missing_count=?, is_active=?, '
-                'closed_at=? WHERE url=?',
-                (
-                    now, count,
-                    int(not closed),
-                    now if closed else None,
-                    url,
-                ),
-            )
-        record_health(
-            conn, provider, board,
-            company,
-            postings=len(rows),
-            now=now,
+    for job, key in zip(rows, keys):
+        desc = job.get("full_description")
+        digest = (
+            hashlib.sha256(desc.encode()).hexdigest()
+            if desc
+            else None
         )
-        conn.commit()
+        board_condition = and_(
+            c.ats_provider == provider,
+            c.ats_board == board,
+        )
+        values = dict(
+            ats_provider=provider,
+            ats_board=board,
+            ats_job_key=key,
+            employer=company,
+            posted_at=func.coalesce(job.get("posted_at"), c.posted_at),
+            source_updated_at=func.coalesce(
+                job.get("source_updated_at"), c.source_updated_at,
+            ),
+            last_seen_at=now,
+            last_checked_at=now,
+            is_active=1,
+            closed_at=None,
+            ats_missing_count=0,
+            source_content_hash=func.coalesce(
+                digest, c.source_content_hash,
+            ),
+        )
+        ids = conn.scalars(
+            jobs.update()
+            .where(or_(
+                and_(board_condition, c.ats_job_key == key),
+                and_(
+                    c.url == job["url"],
+                    or_(c.ats_provider.is_(None), board_condition),
+                ),
+            ))
+            .values(**values)
+            .returning(c.job_id),
+        ).all()
 
-    except BaseException:
-        conn.rollback()
-        raise
+        for job_id in ids:
+            _refresh_enrichment(conn, job_id, job, now)
+
+        if job["url"] not in match_urls:
+            continue
+
+        if ids:
+            existing += 1
+            continue
+        job_id = conn.scalar(
+            insert(jobs)
+            .values(
+                url=job["url"],
+                title=job["title"],
+                description=desc[:500] if desc else None,
+                location=job.get("location"),
+                site=company,
+                strategy=f"{provider}_api",
+                discovered_at=now,
+                ats_provider=provider,
+                ats_board=board,
+                ats_job_key=key,
+                posted_at=job.get("posted_at"),
+                source_updated_at=job.get("source_updated_at"),
+                last_seen_at=now,
+                last_checked_at=now,
+                source_content_hash=digest,
+                employer=company,
+            )
+            .on_conflict_do_nothing(index_elements=[c.url])
+            .returning(c.job_id),
+        )
+
+        if job_id is None:
+            existing += 1
+            continue
+        conn.execute(enrichment.insert().values(
+            job_id=job_id,
+            full_description=desc,
+            application_url=job["application_url"],
+            detail_scraped_at=now if desc else None,
+        ))
+        new += 1
+
+    missing = [
+        (job_id, count)
+        for job_id, key, count in conn.execute(
+            select(c.job_id, c.ats_job_key, c.ats_missing_count)
+            .where(
+                c.ats_provider == provider,
+                c.ats_board == board,
+                c.is_active == 1,
+            ),
+        )
+        if key and key not in seen
+    ]
+
+    for job_id, count in missing:
+        count += 1
+        closed = count >= missing_threshold
+        conn.execute(
+            jobs.update()
+            .where(c.job_id == job_id)
+            .values(
+                last_checked_at=now,
+                ats_missing_count=count,
+                is_active=int(not closed),
+                closed_at=now if closed else None,
+            ),
+        )
+    record_health(
+        conn, provider, board, company,
+        postings=len(rows),
+        now=now,
+    )
 
     return new, existing
+
+
+def _refresh_enrichment(
+    conn: Connection,
+    job_id: int,
+    job: dict,
+    now: str,
+) -> None:
+    """Preserve the descriptions of previously scored vacancies."""
+    desc = job.get("full_description")
+    has_score = conn.scalar(
+        select(scores.c.fit_score).where(scores.c.job_id == job_id),
+    ) is not None
+    c = enrichment.c
+    stmt = insert(enrichment).values(
+        job_id=job_id,
+        full_description=None if has_score else desc,
+        application_url=job.get("application_url"),
+        detail_scraped_at=now if desc is not None else None,
+    )
+    conn.execute(
+        stmt.on_conflict_do_update(
+            index_elements=[c.job_id],
+            set_=dict(
+                full_description=(
+                    c.full_description
+                    if has_score
+                    else func.coalesce(desc, c.full_description)
+                ),
+                application_url=func.coalesce(
+                    stmt.excluded.application_url, c.application_url,
+                ),
+                detail_scraped_at=(
+                    func.coalesce(c.detail_scraped_at, now)
+                    if desc is not None
+                    else c.detail_scraped_at
+                ),
+            ),
+        ),
+    )

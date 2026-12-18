@@ -1,10 +1,11 @@
 import logging
 import re
-import sqlite3
 import threading
 from datetime import datetime, timezone
 
 from jobspy import scrape_jobs
+from sqlalchemy import Connection, func, select
+from sqlalchemy.dialects.sqlite import insert
 
 from aptivi.runtime.config import loaders as config_loaders
 from aptivi.runtime.infrastructure.rate_limit import (
@@ -19,9 +20,8 @@ from aptivi.vacancies.exclusions import (
     employer_name,
     remember_employer,
 )
-from aptivi.vacancies.storage.connection import get_connection
-from aptivi.vacancies.storage.repository import store_jobs
-from aptivi.vacancies.storage.schema import init_db
+from aptivi.vacancies.storage._database import pipeline_connection
+from aptivi.vacancies.storage.schema import enrichment, job_state, jobs
 
 log = logging.getLogger(__name__)
 _jobspy_lock = threading.Lock()
@@ -171,7 +171,7 @@ def _jobspy_location(row) -> str | None:
 
 
 def store_jobspy_results(
-    conn: sqlite3.Connection,
+    conn: Connection,
     df,
     source_label: str,
     search_cfg: dict | None = None,
@@ -262,25 +262,33 @@ def store_jobspy_results(
             else None
         )
 
-        try:
-            conn.execute(
-                "INSERT INTO jobs (url, title, salary, description, location, site, strategy, discovered_at, "
-                "full_description, application_url, detail_scraped_at, employer) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                (
-                    url, title, salary,
-                    description, location_str, site_label,
-                    strategy, now,
-                    full_description, apply_url, detail_scraped_at,
-                    company,
-                ),
+        job_id = conn.scalar(
+            insert(jobs)
+            .values(
+                url=url,
+                title=title,
+                salary=salary,
+                description=description,
+                location=location_str,
+                site=site_label,
+                strategy=strategy,
+                discovered_at=now,
+                employer=company,
             )
-            new += 1
+            .on_conflict_do_nothing(index_elements=[jobs.c.url])
+            .returning(jobs.c.job_id),
+        )
 
-        except sqlite3.IntegrityError:
+        if job_id is None:
             existing += 1
-
-    conn.commit()
+            continue
+        conn.execute(enrichment.insert().values(
+            job_id=job_id,
+            full_description=full_description,
+            application_url=apply_url,
+            detail_scraped_at=detail_scraped_at,
+        ))
+        new += 1
 
     return new, existing
 
@@ -288,6 +296,7 @@ def store_jobspy_results(
 # -- Single search execution -------------------------------------------------
 
 def _run_one_search(
+    conn: Connection,
     search: dict,
     sites: list[str],
     results_per_site: int,
@@ -423,11 +432,11 @@ def _run_one_search(
     ), axis=1)]
     filtered = before - len(df)
 
-    conn = get_connection()
-    new, existing = store_jobspy_results(
-        conn, df, s["query"],
-        search_cfg=search_cfg,
-    )
+    with conn.begin():
+        new, existing = store_jobspy_results(
+            conn, df, s["query"],
+            search_cfg=search_cfg,
+        )
 
     msg = f"[{label}] {before} results -> {new} new, {existing} dupes"
 
@@ -524,14 +533,15 @@ def search_jobs(
         for site, count in site_counts.items():
             log.info("  %s: %d", site, count)
 
-    conn = init_db()
-    new, existing = store_jobspy_results(conn, df, query)
+    with pipeline_connection() as conn, conn.begin():
+        new, existing = store_jobspy_results(conn, df, query)
+        db_total = conn.scalar(select(func.count()).select_from(jobs))
+        pending = conn.scalar(
+            select(func.count())
+            .select_from(job_state)
+            .where(job_state.c.detail_scraped_at.is_(None)),
+        )
     log.info("Stored: %d new, %d already in DB", new, existing)
-
-    db_total = conn.execute("SELECT COUNT(*) FROM jobs").fetchone()[0]
-    pending = conn.execute(
-        "SELECT COUNT(*) FROM jobs WHERE detail_scraped_at IS NULL",
-    ).fetchone()[0]
     log.info(
         "DB total: %d jobs, %d pending detail scrape",
         db_total, pending,
@@ -596,40 +606,37 @@ def _full_crawl(
     log.info("Sites: %s | Results/site: %d | Hours old: %d",
              ", ".join(sites), results_per_site, hours_old)
 
-    # Ensure DB schema is ready
-    init_db()
-
     total_new = 0
     total_existing = 0
     total_errors = 0
     total_failed = 0
     completed = 0
 
-    for s in searches:
-        result = _run_one_search(
-            s, sites, results_per_site,
-            hours_old,
-            proxy_config, defaults,
-            accept_locs, reject_locs, glassdoor_map,
-            search_cfg=search_cfg,
-        )
-        completed += 1
-        total_new += result["new"]
-        total_existing += result["existing"]
-        total_errors += result["errors"]
-        total_failed += result.get("failed", 0)
-
-        if completed % 5 == 0 or completed == len(searches):
-            log.info(
-                "Progress: %d/%d queries done (%d new, %d dupes, %d errors)",
-                completed,
-                len(searches),
-                total_new, total_existing, total_errors,
+    with pipeline_connection() as conn:
+        for s in searches:
+            result = _run_one_search(
+                conn, s, sites, results_per_site,
+                hours_old,
+                proxy_config, defaults,
+                accept_locs, reject_locs, glassdoor_map,
+                search_cfg=search_cfg,
             )
+            completed += 1
+            total_new += result["new"]
+            total_existing += result["existing"]
+            total_errors += result["errors"]
+            total_failed += result.get("failed", 0)
 
-    # Final stats
-    conn = get_connection()
-    db_total = conn.execute("SELECT COUNT(*) FROM jobs").fetchone()[0]
+            if completed % 5 == 0 or completed == len(searches):
+                log.info(
+                    "Progress: %d/%d queries done (%d new, %d dupes, %d errors)",
+                    completed,
+                    len(searches),
+                    total_new, total_existing, total_errors,
+                )
+
+        # Final stats
+        db_total = conn.scalar(select(func.count()).select_from(jobs))
 
     log.info(
         "Full crawl complete: %d new | %d dupes | %d errors | %d total in DB",

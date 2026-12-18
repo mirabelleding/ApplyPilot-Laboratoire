@@ -1,10 +1,11 @@
 import logging
-import sqlite3
 from types import SimpleNamespace
 
 import pytest
+
 from aptivi.runtime.config import loaders as config_loaders
 from aptivi.runtime.infrastructure import rate_limit as limits
+from aptivi.vacancies.storage._database import pipeline_connection
 
 
 @pytest.fixture(autouse=True)
@@ -80,10 +81,15 @@ def test_workday_initial_failure_distinguished_from_empty(
     )
 
 
-def test_workday_details_reused_across_queries(monkeypatch):
-    from aptivi.vacancies.discovery import workday, workday_cache
-    conn = sqlite3.connect(":memory:")
-    workday_cache.initialize(conn)
+@pytest.fixture
+def workday_conn(tmp_path):
+    with pipeline_connection(tmp_path / "pipeline.db") as conn:
+        yield conn
+
+
+def test_workday_details_reused_across_queries(monkeypatch, workday_conn):
+    from aptivi.vacancies.discovery import workday
+    conn = workday_conn
     employer = {
         "name": "Acme",
         "base_url": "https://example.org",
@@ -122,7 +128,6 @@ def test_workday_details_reused_across_queries(monkeypatch):
         == second["full_description"]
         == "description"
     )
-    conn.close()
 
 
 def test_jobspy_one_limited_board_does_not_discard_other_board(
@@ -130,6 +135,7 @@ def test_jobspy_one_limited_board_does_not_discard_other_board(
 ):
     pytest.importorskip("jobspy")
     import pandas as pd
+
     from aptivi.vacancies.discovery import jobspy
     calls = []
     def scrape(**kwargs):

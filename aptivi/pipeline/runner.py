@@ -16,11 +16,11 @@ from aptivi.pipeline.stages import (
     STAGE_ORDER,
     _resolve_stages,
 )
-from aptivi.runtime.config.environment import load_env
-from aptivi.runtime.config.paths import ensure_dirs
-from aptivi.vacancies.storage.connection import get_connection
+from aptivi.runtime.config.environment import (
+    initialize_environment,
+)
+from aptivi.vacancies.storage._database import pipeline_connection
 from aptivi.vacancies.storage.repository import get_stats
-from aptivi.vacancies.storage.schema import init_db
 
 log = logging.getLogger(__name__)
 console = Console()
@@ -31,7 +31,8 @@ class _StageTracker:
 
     def __init__(self):
         self._events: dict[str, threading.Event] = {
-            stage: threading.Event() for stage in STAGE_ORDER
+            stage: threading.Event()
+            for stage in STAGE_ORDER
         }
         self._results: dict[str, dict] = {}
         self._lock = threading.Lock()
@@ -43,12 +44,17 @@ class _StageTracker:
     ) -> None:
         with self._lock:
             self._results[stage] = result or {"status": "ok"}
+
         self._events[stage].set()
 
     def is_done(self, stage: str) -> bool:
         return self._events[stage].is_set()
 
-    def wait(self, stage: str, timeout: float | None = None) -> bool:
+    def wait(
+        self,
+        stage: str,
+        timeout: float | None = None
+    ) -> bool:
         return self._events[stage].wait(timeout=timeout)
 
     def get_results(self) -> dict[str, dict]:
@@ -113,18 +119,42 @@ def _run_stage_streaming(
 
     while not stop_event.is_set():
         # Wait for upstream to start producing work (first pass only)
-        if passes == 0 and upstream and not tracker.is_done(upstream):
-            tracker.wait(upstream, timeout=_STREAM_POLL_INTERVAL)
+        if (
+            passes == 0
+            and upstream
+            and not tracker.is_done(upstream)
+        ):
+            tracker.wait(
+                upstream,
+                timeout=_STREAM_POLL_INTERVAL,
+            )
 
         # Check completion before querying so we cannot miss a final batch
         # written immediately before the upstream stage marks itself done.
-        upstream_done = upstream is None or tracker.is_done(upstream)
-        pending = (
-            len(pending_score_jobs(get_connection(), attempted))
-            if stage == "score" else len(
-                pending_detail_jobs(get_connection(), attempted),
-            )
+        upstream_done = (
+            upstream is None
+            or tracker.is_done(upstream)
         )
+
+        try:
+            with pipeline_connection() as conn, conn.begin():
+                pending = (
+                    len(pending_score_jobs(conn, attempted))
+                    if stage == "score"
+                    else len(pending_detail_jobs(conn, attempted))
+                )
+
+        except Exception as exc:
+            log.exception("Stage '%s' queue poll failed", stage)
+            tracker.mark_done(
+                stage,
+                {
+                    "status": f"error: {exc}",
+                    "passes": passes
+                },
+            )
+
+            return
 
         if pending > 0:
             try:
@@ -152,7 +182,10 @@ def _run_stage_streaming(
                 if stage in ("score", "enrich"):
                     tracker.mark_done(
                         stage,
-                        {"status": f"error: {e}", "passes": passes},
+                        {
+                            "status": f"error: {e}",
+                            "passes": passes
+                        },
                     )
 
                     return
@@ -164,10 +197,12 @@ def _run_stage_streaming(
             if stop_event.wait(timeout=_STREAM_POLL_INTERVAL):
                 break
 
-    tracker.mark_done(stage, {
-        "status": "partial" if stage_errors else "ok",
-        "passes": passes,
-    })
+    tracker.mark_done(
+        stage, {
+            "status": "partial" if stage_errors else "ok",
+            "passes": passes,
+        }
+    )
 
 
 def _run_sequential(
@@ -187,6 +222,7 @@ def _run_sequential(
         console.print(
             f"  [bold]STAGE: {name}[/bold] — {meta['desc']}",
         )
+
         console.print(
             f"  Started: {datetime.now().strftime('%H:%M:%S')}",
         )
@@ -207,6 +243,7 @@ def _run_sequential(
 
             if name == "discover":
                 kwargs["sources"] = sources
+
             result = runner(**kwargs)
             elapsed = time.time() - t0
             status = (
@@ -221,11 +258,13 @@ def _run_sequential(
             log.exception("Stage '%s' crashed", name)
             console.print(f"\n  [red]STAGE FAILED:[/red] {e}")
 
-        results.append({
-            "stage": name,
-            "status": status,
-            "elapsed": elapsed,
-        })
+        results.append(
+            {
+                "stage": name,
+                "status": status,
+                "elapsed": elapsed,
+            }
+        )
 
         if status not in ("ok", "partial", "skipped"):
             errors[name] = status
@@ -262,7 +301,9 @@ def _run_streaming(
     # Mark stages NOT in `ordered` as done so downstream doesn't wait for them
     for stage in STAGE_ORDER:
         if stage not in ordered:
-            tracker.mark_done(stage, {"status": "skipped"})
+            tracker.mark_done(
+                stage, {"status": "skipped"}
+            )
 
     # Launch each stage in its own thread
     threads: dict[str, threading.Thread] = {}
@@ -318,11 +359,13 @@ def _run_streaming(
         elapsed = time.time() - start_times.get(name, pipeline_start)
         status = r.get("status", "ok")
 
-        results.append({
-            "stage": name,
-            "status": status,
-            "elapsed": elapsed,
-        })
+        results.append(
+            {
+                "stage": name,
+                "status": status,
+                "elapsed": elapsed,
+            }
+        )
 
         if status not in ("ok", "partial", "skipped"):
             errors[name] = status
@@ -354,22 +397,22 @@ def run_pipeline(
     Returns:
         Dict with keys: stages (list of result dicts), errors (dict), elapsed (float).
     """
-    # Bootstrap
-    load_env()
-    ensure_dirs()
-    init_db()
+    initialize_environment()
 
     # Resolve stages
     if stages is None:
         stages = ["all"]
     ordered = _resolve_stages(stages)
+
     from aptivi.runtime.config.loaders import load_search_config
     from aptivi.runtime.config.schemas import ConfigError, validate_sources
+
     validate_sources(sources)
 
     if sources and "discover" not in ordered:
         raise ConfigError("--source requires the discover stage")
     search = load_search_config()
+
     from aptivi.runtime.infrastructure.rate_limit import configure_discovery
     configure_discovery(search)
 
@@ -378,6 +421,7 @@ def run_pipeline(
             workers,
             search.get("discovery", {}).get("workers", 1),
         )
+
     enrichment_workers = (
         workers
         if enrichment_workers is None
@@ -390,10 +434,13 @@ def run_pipeline(
     # Banner
     mode = "streaming" if stream else "sequential"
     console.print()
-    console.print(Panel.fit(
-        f"[bold]Aptivi Pipeline[/bold] ({mode})",
-        border_style="blue",
-    ))
+    console.print(
+        Panel.fit(
+            f"[bold]Aptivi Pipeline[/bold] ({mode})",
+            border_style="blue",
+        )
+    )
+
     console.print(f"  Discovery workers:  {discovery_workers}")
     console.print(f"  Enrichment workers: {enrichment_workers}")
     console.print(f"  Stages:     {' -> '.join(ordered)}")
@@ -404,7 +451,8 @@ def run_pipeline(
         )
 
     # Pre-run stats
-    pre_stats = get_stats()
+    with pipeline_connection() as conn, conn.begin():
+        pre_stats = get_stats(conn)
     console.print(
         f"  DB:        {pre_stats['total']} jobs, {pre_stats['pending_detail']} pending enrichment",
     )
@@ -439,7 +487,8 @@ def run_pipeline(
         )
 
     # Summary table
-    final = get_stats()
+    with pipeline_connection() as conn, conn.begin():
+        final = get_stats(conn)
 
     stage_metrics = {
         "discover": "total",

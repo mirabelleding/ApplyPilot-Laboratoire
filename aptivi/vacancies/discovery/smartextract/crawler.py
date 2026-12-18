@@ -1,12 +1,12 @@
 import json
 import logging
-import sqlite3
 import sys
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from urllib.parse import quote_plus
 
 import yaml
+from sqlalchemy import Connection
 
 from aptivi.automation.ai.llm.parsing import (
     extract_scraping_json as extract_json,
@@ -29,8 +29,8 @@ from aptivi.vacancies.discovery.smartextract.strategy import (
     ask_llm,
     format_strategy_briefing,
 )
+from aptivi.vacancies.storage._database import pipeline_connection
 from aptivi.vacancies.storage.repository import get_stats, store_jobs
-from aptivi.vacancies.storage.schema import init_db
 
 log = logging.getLogger(__name__)
 
@@ -100,7 +100,7 @@ def load_sites() -> list[dict]:
 
 
 def _store_jobs_filtered(
-    conn: sqlite3.Connection,
+    conn: Connection,
     jobs: list[dict],
     site: str,
     strategy: str,
@@ -427,91 +427,96 @@ def _run_all(
     Sequential by default. When workers > 1, scrapes multiple sites in parallel
     using ThreadPoolExecutor. DB storage is still serialized after each result.
     """
-    conn = init_db()
-    pre_stats = get_stats(conn)
-    log.info(
-        "Database: %d jobs already stored, %d pending detail scrape",
-        pre_stats["total"],
-        pre_stats["pending_detail"],
-    )
+    with pipeline_connection() as conn:
+        with conn.begin():
+            pre_stats = get_stats(conn)
+        log.info(
+            "Database: %d jobs already stored, %d pending detail scrape",
+            pre_stats["total"],
+            pre_stats["pending_detail"],
+        )
 
-    results: list[dict] = []
-    total_new = 0
-    total_existing = 0
+        results: list[dict] = []
+        total_new = 0
+        total_existing = 0
 
-    def _process_result(r: dict, target: dict) -> None:
-        nonlocal total_new, total_existing
-        jobs = r.get("jobs", [])
+        def _process_result(r: dict, target: dict) -> None:
+            nonlocal total_new, total_existing
+            jobs = r.get("jobs", [])
 
-        if jobs:
-            new, existing = _store_jobs_filtered(
-                conn, jobs,
-                target["name"],
-                r.get("strategy", "?"),
-                accept_locs, reject_locs,
-            )
-            total_new += new
-            total_existing += existing
-            log.info("DB: +%d new, %d already existed", new, existing)
+            if jobs:
+                with conn.begin():
+                    new, existing = _store_jobs_filtered(
+                        conn, jobs,
+                        target["name"],
+                        r.get("strategy", "?"),
+                        accept_locs, reject_locs,
+                    )
+                total_new += new
+                total_existing += existing
+                log.info("DB: +%d new, %d already existed", new, existing)
 
-    if workers > 1 and len(targets) > 1:
-        # Parallel mode
-        with ThreadPoolExecutor(
-            max_workers=min(workers, len(targets)),
-        ) as pool:
-            future_to_target = {
-                pool.submit(
-                    _run_one_site, target["name"],
-                    target["url"],
-                ): target
-                for target in targets
-            }
+        if workers > 1 and len(targets) > 1:
+            # Parallel mode
+            with ThreadPoolExecutor(
+                max_workers=min(workers, len(targets)),
+            ) as pool:
+                future_to_target = {
+                    pool.submit(
+                        _run_one_site, target["name"],
+                        target["url"],
+                    ): target
+                    for target in targets
+                }
 
-            for future in as_completed(future_to_target):
-                target = future_to_target[future]
-                r = future.result()
+                for future in as_completed(future_to_target):
+                    target = future_to_target[future]
+                    r = future.result()
+                    results.append(r)
+                    _process_result(r, target)
+
+        else:
+            # Sequential mode (default)
+            for i, target in enumerate(targets):
+                label = target["name"]
+
+                if target.get("query"):
+                    label = f"{target['name']} [{target['query']}]"
+                log.info("[%d/%d] %s", i + 1, len(targets), label)
+
+                r = _run_one_site(target["name"], target["url"])
                 results.append(r)
                 _process_result(r, target)
 
-    else:
-        # Sequential mode (default)
-        for i, target in enumerate(targets):
-            label = target["name"]
+        # Summary
+        for r in results:
+            strategy = r.get("strategy", "?")
 
-            if target.get("query"):
-                label = f"{target['name']} [{target['query']}]"
-            log.info("[%d/%d] %s", i + 1, len(targets), label)
+            if r["status"] in ("PASS", "PARTIAL", "FAIL"):
+                detail = (
+                    f"{r['total']} jobs, {r['titles']} titles, "
+                    f"strategy={strategy}"
+                )
 
-            r = _run_one_site(target["name"], target["url"])
-            results.append(r)
-            _process_result(r, target)
+            else:
+                detail = r.get("error", "")[:60]
+            log.info("%-10s | %-25s | %s", r["status"], r["name"], detail)
 
-    # Summary
-    for r in results:
-        strategy = r.get("strategy", "?")
+        passed = sum(1 for r in results if r["status"] == "PASS")
+        log.info("%d/%d PASS", passed, len(results))
 
-        if r["status"] in ("PASS", "PARTIAL", "FAIL"):
-            detail = f"{r['total']} jobs, {r['titles']} titles, strategy={strategy}"
-
-        else:
-            detail = r.get("error", "")[:60]
-        log.info("%-10s | %-25s | %s", r["status"], r["name"], detail)
-
-    passed = sum(1 for r in results if r["status"] == "PASS")
-    log.info("%d/%d PASS", passed, len(results))
-
-    return {
-        "total_new": total_new,
-        "total_existing": total_existing,
-        "passed": passed,
-        "total": len(results),
-        "attempted": len(results),
-        "errors": len(results) - passed,
-        "failed": sum(
-            r["status"] not in ("PASS", "PARTIAL")
-            for r in results
-        ),
-    }
+        return {
+            "total_new": total_new,
+            "total_existing": total_existing,
+            "passed": passed,
+            "total": len(results),
+            "attempted": len(results),
+            "errors": len(results) - passed,
+            "failed": sum(
+                r["status"] not in ("PASS", "PARTIAL")
+                for r in results
+            ),
+        }
 
 
 def run_smart_extract(

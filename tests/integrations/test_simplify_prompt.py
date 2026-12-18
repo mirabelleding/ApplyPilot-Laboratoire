@@ -3,6 +3,7 @@ import subprocess
 import sys
 
 import pytest
+
 from aptivi.automation.apply.prompt import builder as prompt
 from aptivi.runtime.config import loaders as config_loaders
 from aptivi.runtime.config import paths as config_paths
@@ -17,7 +18,7 @@ def _read_configuration(*, ignore_dotenv: bool = False):
            if ignore_dotenv else "")
         + "from aptivi.runtime.config import paths, settings\n"
         "print(json.dumps([str(paths.APP_DIR), "
-        "str(paths.JOBS_DB_PATH), "
+        "str(paths.PIPELINE_DB_PATH), "
         "settings.SIMPLIFY_ENABLED, "
         "str(paths.MEMORY_DB_PATH), str(paths.TELEMETRY_DB_PATH)]))\n"
     )
@@ -43,7 +44,7 @@ def test_simplify_configuration(monkeypatch, tmp_path, value, expected):
     result = _read_configuration(ignore_dotenv=True)
     assert result.returncode == 0, result.stderr
     assert json.loads(result.stdout) == [
-        str(tmp_path), str(tmp_path / "db/jobs.db"), expected,
+        str(tmp_path), str(tmp_path / "db/pipeline.db"), expected,
         str(tmp_path / "db/memory.db"),
         str(tmp_path / "db/telemetry.db"),
     ]

@@ -1,10 +1,10 @@
 import logging
-import sqlite3
 from datetime import datetime, timedelta, timezone
 from email.utils import format_datetime
 from urllib.error import HTTPError
 
 import pytest
+
 from aptivi.runtime.infrastructure import rate_limit as limits
 from aptivi.vacancies.discovery import workday_cache
 from aptivi.vacancies.discovery.jobspy_errors import capture_provider_errors
@@ -12,6 +12,7 @@ from aptivi.vacancies.discovery.smartextract.intelligence import (
     _structured_response,
     _unique_structured,
 )
+from aptivi.vacancies.storage._database import pipeline_connection
 
 
 def test_retry_after_both_formats():
@@ -104,9 +105,14 @@ def test_jobspy_ignores_other_logger():
     assert not errors.failed
 
 
-def test_workday_detail_cache():
-    conn = sqlite3.connect(":memory:")
-    workday_cache.initialize(conn)
+@pytest.fixture
+def workday_conn(tmp_path):
+    with pipeline_connection(tmp_path / "pipeline.db") as conn:
+        yield conn
+
+
+def test_workday_detail_cache(workday_conn):
+    conn = workday_conn
     employer = {
         "base_url": "https://example.org",
         "tenant": "x",
@@ -132,7 +138,6 @@ def test_workday_detail_cache():
         24,
     ) is None
     assert workday_cache.load(conn, employer, job, 0) is None
-    conn.close()
 
 
 @pytest.mark.parametrize(

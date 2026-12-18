@@ -11,6 +11,8 @@ from urllib.parse import quote, urlsplit
 import httpx
 import yaml
 from bs4 import BeautifulSoup
+from sqlalchemy import Connection
+from sqlalchemy.dialects.sqlite import insert
 
 from aptivi.runtime.config import loaders as config_loaders
 from aptivi.runtime.config import paths as config_paths
@@ -23,7 +25,9 @@ from aptivi.vacancies.discovery.ats.lifecycle import (
 )
 from aptivi.vacancies.discovery.locations import location_matches
 from aptivi.vacancies.exclusions import EmployerExclusions, remember_employer
-from aptivi.vacancies.storage.schema import init_db
+from aptivi.vacancies.storage._database import pipeline_connection
+from aptivi.vacancies.storage.schema import enrichment
+from aptivi.vacancies.storage.schema import jobs as jobs_table
 
 log = logging.getLogger(__name__)
 
@@ -137,7 +141,7 @@ def title_matches(title: str, queries: list[str]) -> bool:
 
 
 def store_results(
-    conn,
+    conn: Connection,
     jobs: list[dict],
     company: str,
     provider: str,
@@ -158,32 +162,32 @@ def store_results(
         if exclusions.matches(company):
             continue
         description = job.get("full_description")
-        cursor = conn.execute(
-            """INSERT INTO jobs (url, title, description, location, site, strategy,
-                                  discovered_at, full_description, application_url, detail_scraped_at, employer)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-               ON CONFLICT(url) DO NOTHING""",
-            (
-                job["url"],
-                job["title"],
-                (
-                    description[:500]
-                    if description
-                    else None
-                ),
-                job.get("location"),
-                company,
-                f"{provider}_api",
-                now,
-                description,
-                job["application_url"],
-                now if description else None,
-                company,
-            ),
+        job_id = conn.scalar(
+            insert(jobs_table)
+            .values(
+                url=job["url"],
+                title=job["title"],
+                description=description[:500] if description else None,
+                location=job.get("location"),
+                site=company,
+                strategy=f"{provider}_api",
+                discovered_at=now,
+                employer=company,
+            )
+            .on_conflict_do_nothing(index_elements=[jobs_table.c.url])
+            .returning(jobs_table.c.job_id),
         )
-        new += cursor.rowcount
-        existing += 1 - cursor.rowcount
-    conn.commit()
+
+        if job_id is None:
+            existing += 1
+            continue
+        conn.execute(enrichment.insert().values(
+            job_id=job_id,
+            full_description=description,
+            application_url=job["application_url"],
+            detail_scraped_at=now if description else None,
+        ))
+        new += 1
 
     return new, existing
 
@@ -307,7 +311,6 @@ def run_ats_crawl(
             "errors": 0,
         }
 
-    conn = init_db()
     totals = {
         "status": "ok",
         "new": 0,
@@ -316,10 +319,12 @@ def run_ats_crawl(
         "attempted": len(employers),
         "failed": 0,
     }
-    with ThreadPoolExecutor(max_workers=max(
-        1,
-        min(workers, len(employers)),
-    )) as pool:
+    with (
+        pipeline_connection() as conn,
+        ThreadPoolExecutor(
+            max_workers=max(1, min(workers, len(employers))),
+        ) as pool,
+    ):
         futures = [
             pool.submit(
                 _fetch_snapshot, provider, fetch_board,
@@ -350,14 +355,15 @@ def run_ats_crawl(
                                    j,
                                    search.get("ats_max_post_age_hours"),
                                )]
-                    new, existing = reconcile_snapshot(
-                        conn, rows, matches,
-                        company, provider, board,
-                        missing_threshold=search.get(
-                            "ats_missing_threshold",
-                            2,
-                        ),
-                    )
+                    with conn.begin():
+                        conn.exec_driver_sql("BEGIN IMMEDIATE")
+                        new, existing = reconcile_snapshot(
+                            conn, rows, matches,
+                            company, provider, board,
+                            missing_threshold=search.get(
+                                "ats_missing_threshold", 2,
+                            ),
+                        )
                     totals["new"] += new
                     totals["existing"] += existing
                     log.info(
@@ -374,12 +380,11 @@ def run_ats_crawl(
                 log.warning("%s/%s: %s", provider, board, error)
                 totals["errors"] += 1
                 totals["failed"] += 1
-                record_health(
-                    conn, provider, board,
-                    company,
-                    error=error,
-                )
-                conn.commit()
+                with conn.begin():
+                    record_health(
+                        conn, provider, board, company,
+                        error=error,
+                    )
 
     if totals["errors"]:
         totals["status"] = (
